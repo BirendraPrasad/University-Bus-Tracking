@@ -1,19 +1,11 @@
 /*
  * University Bus Tracking - Common API Configuration
- * Works with laptop localhost and mobile hotspot hostname.
+ * Production API hosted on Render.
  */
 (function () {
     "use strict";
 
-    const hostname = window.location.hostname;
-
-    if (!hostname || window.location.protocol === "file:") {
-        console.error("Open the application through the frontend web server.");
-        return;
-    }
-
-    window.API_BASE_URL =
-        `${window.location.protocol}//${hostname}:8000`;
+    window.API_BASE_URL = "https://university-bus-tracking-api.onrender.com";
 
     console.info("University Bus API:", window.API_BASE_URL);
 })();
