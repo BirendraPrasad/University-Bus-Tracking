@@ -1062,3 +1062,32 @@ a{color:inherit;text-decoration:none}
     gap: 7px;
   }
 }
+
+/* Student Dashboard: Match Bus Tracking card height with Your Bus card */
+.main-grid {
+  align-items: stretch;
+}
+
+.main-grid > .dashboard-card {
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.main-grid > .dashboard-card.map-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.main-grid > .dashboard-card.map-card #dashboardMap {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 340px;
+}
+
+@media (max-width: 700px) {
+  .main-grid > .dashboard-card.map-card #dashboardMap {
+    flex: none;
+    height: 280px;
+    min-height: 280px;
+  }
+}

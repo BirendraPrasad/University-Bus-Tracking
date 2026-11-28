@@ -336,3 +336,24 @@ a{color:inherit;text-decoration:none}
     flex: 1 1 100px;
   }
 }
+
+/* Driver Dashboard: Equal-height My Bus and Route Map cards */
+.two-col {
+  align-items: stretch;
+}
+
+.two-col > .card {
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.two-col > .card:not(.bus-card) {
+  display: flex;
+  flex-direction: column;
+}
+
+.two-col > .card:not(.bus-card) #dashMap {
+  flex: 1 1 auto;
+  min-height: 340px;
+  height: auto;
+}
