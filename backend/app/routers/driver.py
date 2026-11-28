@@ -12,10 +12,22 @@ import os
 
 router = APIRouter(prefix="/drivers", tags=["Drivers"])
 
-producer = KafkaProducer(
-    bootstrap_servers="localhost:9092",
-    value_serializer=lambda data: json.dumps(data).encode("utf-8")
-)
+KAFKA_ENABLED = os.getenv("KAFKA_ENABLED", "true").lower() == "true"
+
+producer = None
+
+if KAFKA_ENABLED:
+    try:
+        producer = KafkaProducer(
+            bootstrap_servers=os.getenv(
+                "KAFKA_BOOTSTRAP_SERVERS",
+                "localhost:9092"
+            ),
+            value_serializer=lambda data: json.dumps(data).encode("utf-8")
+        )
+        print("Kafka producer connected successfully")
+    except Exception as e:
+        print(f"Kafka unavailable: {e}")
 
 
 def require_driver(current_user: dict = Depends(get_current_user)):
@@ -478,13 +490,13 @@ def post_location(
                 )
             }
 
-            # Send GPS data to Kafka
-            producer.send(
-                "bus-location",
-                value=gps_data
-            )
-
-            producer.flush()
+            # Send GPS data to Kafka when enabled
+            if producer is not None:
+                try:
+                    producer.send("bus-location", value=gps_data)
+                    producer.flush()
+                except Exception as e:
+                    print(f"Kafka GPS publish failed: {e}")
 
             return {
                 "message": "GPS location sent to Kafka",
@@ -910,16 +922,19 @@ def _process_geofence_location(bus_id: int, loc: LocationIn, source: str, expect
 
             conn.commit()
 
-            if trip_id and action != "TRIP_COMPLETED":
-                producer.send("bus-location", value={
-                    "bus_id": bus_number,
-                    "trip_id": trip_id,
-                    "latitude": loc.latitude,
-                    "longitude": loc.longitude,
-                    "speed": loc.speed,
-                    "recorded_at": recorded_at.isoformat()
-                })
-                producer.flush()
+            if trip_id and action != "TRIP_COMPLETED" and producer is not None:
+                try:
+                    producer.send("bus-location", value={
+                        "bus_id": bus_number,
+                        "trip_id": trip_id,
+                        "latitude": loc.latitude,
+                        "longitude": loc.longitude,
+                        "speed": loc.speed,
+                        "recorded_at": recorded_at.isoformat()
+                    })
+                    producer.flush()
+                except Exception as e:
+                    print(f"Kafka geofence publish failed: {e}")
 
             return {
                 "message": "Geofence location processed",
