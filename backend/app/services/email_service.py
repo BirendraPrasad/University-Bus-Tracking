@@ -1,4 +1,7 @@
 import os
+import json
+import urllib.request
+import urllib.error
 import secrets
 import hashlib
 import hmac
@@ -36,17 +39,21 @@ def verify_email_otp_hash(otp: str, stored_hash: str) -> bool:
     )
 
 
+
 def send_email_otp(
     to_email: str,
     otp: str,
     purpose: str = "REGISTER"
 ) -> None:
 
-    api_key = os.getenv("RESEND_API_KEY")
-    sender = os.getenv("EMAIL_FROM", "onboarding@resend.dev")
+    api_key = os.getenv("BREVO_API_KEY")
+    sender = os.getenv("EMAIL_FROM")
 
     if not api_key:
-        raise RuntimeError("RESEND_API_KEY is missing")
+        raise RuntimeError("BREVO_API_KEY is missing")
+
+    if not sender:
+        raise RuntimeError("EMAIL_FROM is missing")
 
     if purpose == "RESET":
         subject = "University Bus Tracking - Password Reset OTP"
@@ -73,18 +80,22 @@ University Bus Tracking Team
 """
 
     payload = {
-        "from": sender,
-        "to": [to_email],
+        "sender": {
+            "name": "University Bus Tracking",
+            "email": sender
+        },
+        "to": [{"email": to_email}],
         "subject": subject,
-        "text": body
+        "textContent": body
     }
 
     request = urllib.request.Request(
-        "https://api.resend.com/emails",
+        "https://api.brevo.com/v3/smtp/email",
         data=json.dumps(payload).encode("utf-8"),
         headers={
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json",
+            "api-key": api_key,
+            "accept": "application/json",
+            "content-type": "application/json",
             "User-Agent": "University-Bus-Tracking/1.0"
         },
         method="POST"
@@ -93,15 +104,16 @@ University Bus Tracking Team
     try:
         with urllib.request.urlopen(request, timeout=20) as response:
             result = json.loads(response.read().decode("utf-8"))
-            if response.status not in (200, 201) or not result.get("id"):
-                raise RuntimeError("Resend did not confirm email delivery")
+            if response.status not in (200, 201) or not result.get("messageId"):
+                raise RuntimeError("Brevo did not confirm email acceptance")
 
     except urllib.error.HTTPError as error:
         details = error.read().decode("utf-8", errors="replace")
         raise RuntimeError(
-            f"Resend API error ({error.code}): {details}"
+            f"Brevo API error ({error.code}): {details}"
         ) from error
+
     except urllib.error.URLError as error:
         raise RuntimeError(
-            f"Could not connect to Resend: {error.reason}"
+            f"Could not connect to Brevo: {error.reason}"
         ) from error
