@@ -84,7 +84,8 @@ University Bus Tracking Team
         data=json.dumps(payload).encode("utf-8"),
         headers={
             "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            "User-Agent": "University-Bus-Tracking/1.0"
         },
         method="POST"
     )
