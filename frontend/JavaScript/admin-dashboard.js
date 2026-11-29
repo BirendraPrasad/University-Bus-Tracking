@@ -2845,9 +2845,18 @@ var fleetRefreshTimer = null;
 var fleetBusData = [];
 var fleetSelectedBusId = "";
 
+function fleetDate(value) {
+    if (!value) return null;
+    var timestamp = String(value);
+    if (!/(Z|[+-]\\d{2}:?\\d{2})$/i.test(timestamp)) {
+        timestamp += "Z";
+    }
+    return new Date(timestamp);
+}
+
 function fleetFreshness(bus) {
     if (!bus.recorded_at) return "OFFLINE";
-    var age = Date.now() - new Date(bus.recorded_at).getTime();
+    var age = Date.now() - fleetDate(bus.recorded_at).getTime();
     if (!Number.isFinite(age) || age < 0) return "OFFLINE";
     if (age <= 60000) return "LIVE";
     if (age <= 300000) return "STALE";
@@ -2930,7 +2939,7 @@ function updateFleetBusDetails() {
         "fleet-detail-lat": bus && bus.latitude != null ? bus.latitude : "—",
         "fleet-detail-lng": bus && bus.longitude != null ? bus.longitude : "—",
         "fleet-detail-speed": bus && bus.speed != null ? bus.speed + " km/h" : "—",
-        "fleet-detail-time": bus && bus.recorded_at ? new Date(bus.recorded_at).toLocaleString() : "No GPS record",
+        "fleet-detail-time": bus && bus.recorded_at ? fleetDate(bus.recorded_at).toLocaleString() : "No GPS record",
         "fleet-detail-freshness": bus ? fleetFreshness(bus) : "—"
     };
 
@@ -3023,7 +3032,7 @@ function refreshFleetMap() {
             if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
 
             var age = bus.recorded_at
-                ? Date.now() - new Date(bus.recorded_at).getTime()
+                ? Date.now() - fleetDate(bus.recorded_at).getTime()
                 : Infinity;
 
             var freshness = age <= 60000 ? "LIVE"
