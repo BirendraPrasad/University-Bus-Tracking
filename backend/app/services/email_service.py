@@ -1,13 +1,12 @@
-
 import os
-import smtplib
-import ssl
 import secrets
 import hashlib
 import hmac
+import json
+import urllib.request
+import urllib.error
 
 from pathlib import Path
-from email.message import EmailMessage
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parents[3]
@@ -20,7 +19,6 @@ def generate_email_otp() -> str:
 
 def hash_email_otp(otp: str) -> str:
     secret = os.getenv("EMAIL_OTP_SECRET")
-
     if not secret:
         raise RuntimeError("EMAIL_OTP_SECRET is missing")
 
@@ -44,14 +42,11 @@ def send_email_otp(
     purpose: str = "REGISTER"
 ) -> None:
 
-    host = os.getenv("EMAIL_HOST", "smtp.gmail.com")
-    port = int(os.getenv("EMAIL_PORT", "587"))
-    username = os.getenv("EMAIL_USERNAME")
-    password = os.getenv("EMAIL_APP_PASSWORD", "").replace(" ", "")
-    sender = os.getenv("EMAIL_FROM") or username
+    api_key = os.getenv("RESEND_API_KEY")
+    sender = os.getenv("EMAIL_FROM", "onboarding@resend.dev")
 
-    if not username or not password or not sender:
-        raise RuntimeError("Gmail SMTP configuration is incomplete")
+    if not api_key:
+        raise RuntimeError("RESEND_API_KEY is missing")
 
     if purpose == "RESET":
         subject = "University Bus Tracking - Password Reset OTP"
@@ -62,13 +57,7 @@ def send_email_otp(
         heading = "Your email verification code is:"
         instruction = "Use this code to verify your email address."
 
-    message = EmailMessage()
-    message["Subject"] = subject
-    message["From"] = sender
-    message["To"] = to_email
-
-    message.set_content(f"""
-Hello,
+    body = f"""Hello,
 
 {heading}
 
@@ -81,13 +70,37 @@ This OTP is valid for 5 minutes.
 If you did not request this code, please ignore this email.
 
 University Bus Tracking Team
-""")
+"""
 
-    context = ssl.create_default_context()
+    payload = {
+        "from": sender,
+        "to": [to_email],
+        "subject": subject,
+        "text": body
+    }
 
-    with smtplib.SMTP(host, port, timeout=20) as server:
-        server.ehlo()
-        server.starttls(context=context)
-        server.ehlo()
-        server.login(username, password)
-        server.send_message(message)
+    request = urllib.request.Request(
+        "https://api.resend.com/emails",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        },
+        method="POST"
+    )
+
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            result = json.loads(response.read().decode("utf-8"))
+            if response.status not in (200, 201) or not result.get("id"):
+                raise RuntimeError("Resend did not confirm email delivery")
+
+    except urllib.error.HTTPError as error:
+        details = error.read().decode("utf-8", errors="replace")
+        raise RuntimeError(
+            f"Resend API error ({error.code}): {details}"
+        ) from error
+    except urllib.error.URLError as error:
+        raise RuntimeError(
+            f"Could not connect to Resend: {error.reason}"
+        ) from error
