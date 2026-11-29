@@ -389,108 +389,51 @@ def end_trip(trip_id: int, current_user: dict = Depends(require_driver)):
 
 # Driver GPS point -> bus_locations (only while the driver's trip is ACTIVE)
 # @router.post("/me/trips/{trip_id}/location")
-# def post_location(trip_id: int, loc: LocationIn, current_user: dict = Depends(require_driver)):
-#     conn = get_connection()
-#     try:
-#         with conn.cursor() as cur:
-#             driver_id = _driver_id(cur, current_user["user_id"])
-#             cur.execute("SELECT bus_id, status FROM trips WHERE trip_id = %s AND driver_id = %s",
-#                         (trip_id, driver_id))
-#             row = cur.fetchone()
-#             if not row:
-#                 raise HTTPException(status_code=404, detail="Trip not found")
-#             if row[1] != "ACTIVE":
-#                 raise HTTPException(status_code=409, detail="GPS can only be shared during an active trip")
-#             cur.execute("""
-#                 INSERT INTO bus_locations (trip_id, bus_id, latitude, longitude, speed)
-#                 VALUES (%s, %s, %s, %s, %s) RETURNING recorded_at
-#             """, (trip_id, row[0], loc.latitude, loc.longitude, loc.speed))
-#             recorded = cur.fetchone()[0]
-#             conn.commit()
-#             return {"recorded_at": _iso(recorded)}
-#     except Exception:
-#         conn.rollback()
-#         raise
-#     finally:
-#         conn.close()
-
-@router.post("/me/trips/{trip_id}/location")
 def post_location(
     trip_id: int,
     loc: LocationIn,
     current_user: dict = Depends(require_driver)
 ):
     conn = get_connection()
-
     try:
         with conn.cursor() as cur:
-
-            driver_id = _driver_id(
-                cur,
-                current_user["user_id"]
-            )
-
-            cur.execute(
-                """
-                SELECT bus_id, status
-                FROM trips
-                WHERE trip_id = %s
-                  AND driver_id = %s
-                """,
-                (trip_id, driver_id)
-            )
-
+            driver_id = _driver_id(cur, current_user["user_id"])
+            cur.execute("""
+                SELECT bus_id, status FROM trips
+                WHERE trip_id = %s AND driver_id = %s
+            """, (trip_id, driver_id))
             row = cur.fetchone()
 
             if not row:
-                raise HTTPException(
-                    status_code=404,
-                    detail="Trip not found"
-                )
-
+                raise HTTPException(status_code=404, detail="Trip not found")
             if row[1] != "ACTIVE":
-                raise HTTPException(
-                    status_code=409,
-                    detail="GPS can only be shared during an active trip"
-                )
+                raise HTTPException(status_code=409, detail="GPS can only be shared during an active trip")
 
             bus_id = row[0]
-
-            # Get bus number
-            cur.execute(
-                """
-                SELECT bus_number
-                FROM buses
-                WHERE bus_id = %s
-                """,
-                (bus_id,)
-            )
-
+            cur.execute("SELECT bus_number FROM buses WHERE bus_id = %s", (bus_id,))
             bus = cur.fetchone()
-
             if not bus:
-                raise HTTPException(
-                    status_code=404,
-                    detail="Bus not found"
-                )
+                raise HTTPException(status_code=404, detail="Bus not found")
 
-            bus_number = bus[0]
+            recorded_at = loc.recorded_at or datetime.now(timezone.utc)
+            if recorded_at.tzinfo is not None:
+                recorded_at = recorded_at.astimezone(timezone.utc).replace(tzinfo=None)
 
-            # GPS data for Kafka
+            cur.execute("""
+                INSERT INTO bus_locations
+                    (trip_id, bus_id, latitude, longitude, speed, recorded_at)
+                VALUES (%s, %s, %s, %s, %s, %s)
+                RETURNING location_id, recorded_at
+            """, (trip_id, bus_id, loc.latitude, loc.longitude, loc.speed, recorded_at))
+
+            saved = cur.fetchone()
+            conn.commit()
+
             gps_data = {
-                "bus_id": bus_number,
-                "trip_id": trip_id,
-                "latitude": loc.latitude,
-                "longitude": loc.longitude,
-                "speed": loc.speed,
-                "recorded_at": (
-                    loc.recorded_at.isoformat()
-                    if loc.recorded_at
-                    else datetime.now(timezone.utc).isoformat()
-                )
+                "bus_id": bus[0], "trip_id": trip_id,
+                "latitude": loc.latitude, "longitude": loc.longitude,
+                "speed": loc.speed, "recorded_at": saved[1].isoformat()
             }
-
-            # Send GPS data to Kafka when enabled
             if producer is not None:
                 try:
                     producer.send("bus-location", value=gps_data)
@@ -499,14 +442,15 @@ def post_location(
                     print(f"Kafka GPS publish failed: {e}")
 
             return {
-                "message": "GPS location sent to Kafka",
-                "trip_id": trip_id,
-                "bus_id": bus_number,
-                "latitude": loc.latitude,
-                "longitude": loc.longitude,
-                "speed": loc.speed
+                "message": "GPS location saved successfully",
+                "location_id": saved[0], "trip_id": trip_id,
+                "bus_id": bus[0], "latitude": loc.latitude,
+                "longitude": loc.longitude, "speed": loc.speed,
+                "recorded_at": saved[1].isoformat()
             }
-
+    except Exception:
+        conn.rollback()
+        raise
     finally:
         conn.close()
 
