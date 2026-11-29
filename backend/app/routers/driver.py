@@ -864,6 +864,17 @@ def _process_geofence_location(bus_id: int, loc: LocationIn, source: str, expect
                 if active:
                     trip_id = active[0]
 
+            # Persist every accepted REAL GPS reading for the live map.
+            if source == "REAL" and trip_id is not None:
+                cur.execute("""
+                    INSERT INTO bus_locations
+                        (trip_id, bus_id, latitude, longitude, speed, recorded_at)
+                    VALUES (%s, %s, %s, %s, %s, %s)
+                """, (
+                    trip_id, bus_id, loc.latitude, loc.longitude,
+                    loc.speed, recorded_at.replace(tzinfo=None)
+                ))
+
             conn.commit()
 
             if trip_id and action != "TRIP_COMPLETED" and producer is not None:
