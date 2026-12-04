@@ -3097,11 +3097,42 @@ function refreshFleetMap() {
                         });
 
                     if (points.length >= 2) {
-                        L.polyline(points, {
+                        var routeLine = L.polyline(points, {
                             color: "#2563eb",
                             weight: 4,
                             opacity: 0.65
                         }).addTo(fleetRouteLayer);
+
+                        var routeCoords = points
+                            .map(function (point) {
+                                return point[1] + "," + point[0];
+                            })
+                            .join(";");
+
+                        fetch("https://router.project-osrm.org/route/v1/driving/" +
+                            routeCoords + "?overview=full&geometries=geojson")
+                            .then(function (response) {
+                                if (!response.ok) throw new Error("Routing unavailable");
+                                return response.json();
+                            })
+                            .then(function (data) {
+                                var road = data.routes && data.routes[0] &&
+                                    data.routes[0].geometry.coordinates;
+                                if (!road || !road.length) return;
+
+                                fleetRouteLayer.removeLayer(routeLine);
+
+                                L.polyline(road.map(function (point) {
+                                    return [point[1], point[0]];
+                                }), {
+                                    color: "#2563eb",
+                                    weight: 4,
+                                    opacity: 0.85
+                                }).addTo(fleetRouteLayer);
+                            })
+                            .catch(function (error) {
+                                console.warn("Admin road routing:", error);
+                            });
                     }
 
                     stops.forEach(function (stop) {

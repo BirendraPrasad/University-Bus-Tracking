@@ -263,11 +263,12 @@ def login(user: UserLogin):
 @router.post("/register")
 def register(user: RegisterRequest):
 
-    # Public Admin registration blocked
-    if user.role == "ADMIN":
+    # Admin and Driver accounts cannot be created publicly.
+    # They must be created through authorized admin processes.
+    if user.role in ("ADMIN", "DRIVER"):
         raise HTTPException(
             status_code=403,
-            detail="ADMIN accounts cannot be created through public registration"
+            detail="Admin and Driver accounts can only be created through authorized admin processes"
         )
 
     validate_password(user.password)

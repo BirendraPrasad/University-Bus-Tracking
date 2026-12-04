@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from backend.app.dependencies import get_current_user, require_admin
 from backend.app.database.connection import get_connection
 from backend.app.services.notifications import create_notification_if_enabled
+from backend.app.services.route_progress import get_route_progress
 
 from kafka import KafkaProducer
 import json
@@ -310,6 +311,16 @@ def get_my_current_trip(
                 "speed": float(loc[2]) if loc[2] is not None else None,
                 "recorded_at": _iso(loc[3])
             }
+
+            progress = get_route_progress(
+                cur,
+                t[0],
+                t[10],
+                float(loc[0]) if loc else None,
+                float(loc[1]) if loc else None,
+                float(loc[2]) if loc and loc[2] is not None else None
+            )
+            trip.update(progress)
 
             return trip
     finally:

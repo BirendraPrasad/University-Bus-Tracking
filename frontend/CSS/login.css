@@ -545,3 +545,58 @@ button { cursor: pointer; }
     .input-wrap, .submit-btn { min-height: 52px; }
     .toggle-password, .link-btn { min-height: 40px; }
 }
+
+/* Consistent Route Bus and Shuttle Bus cards */
+.service-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    width: 100%;
+}
+
+.service-card {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    justify-content: flex-start;
+}
+
+.service-text {
+    min-width: 0;
+    text-align: left;
+}
+
+.service-text h3,
+.service-text p {
+    line-height: 1.4;
+}
+
+/* Keep both service cards aligned side by side */
+.service-grid {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 10px;
+    width: 100%;
+}
+
+.service-card {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 12px;
+    gap: 10px;
+}
+
+.service-text h3,
+.service-text p {
+    white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+    .service-grid {
+        flex-wrap: wrap;
+    }
+    .service-card {
+        flex-basis: 100%;
+    }
+}

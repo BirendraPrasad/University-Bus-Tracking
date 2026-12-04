@@ -938,14 +938,34 @@ function renderRouteStopsOnMap(
        * Draw route line.
        */
 
-      state.routeLines[key] =
-        L.polyline(
-          coordinates,
-          {
-            weight: 5,
-            opacity: 0.8
-          }
-        ).addTo(map);
+      // Initial straight route until OSRM road geometry loads.
+      // Initial straight route until OSRM road geometry loads.
+      state.routeLines[key] = L.polyline(coordinates, {
+        weight: 5, opacity: 0.8, color: "#2563eb"
+      }).addTo(map);
+
+      if (coordinates.length > 1) {
+        const routeCoordinates = coordinates
+          .map(([lat, lng]) => `${lng},${lat}`)
+          .join(";");
+
+        fetch(`https://router.project-osrm.org/route/v1/driving/${routeCoordinates}?overview=full&geometries=geojson`)
+          .then(response => {
+            if (!response.ok) throw new Error("Routing unavailable");
+            return response.json();
+          })
+          .then(data => {
+            const road = data.routes?.[0]?.geometry?.coordinates;
+            if (!road?.length) return;
+
+            map.removeLayer(state.routeLines[key]);
+            state.routeLines[key] = L.polyline(
+              road.map(([lng, lat]) => [lat, lng]),
+              { weight: 5, opacity: 0.85, color: "#2563eb" }
+            ).addTo(map);
+          })
+          .catch(error => console.warn("Road routing:", error));
+      }
 
 
       /*

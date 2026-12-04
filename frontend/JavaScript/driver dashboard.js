@@ -120,7 +120,12 @@ function normalizeTrip(r) {
     },    
     route: { route_code: pick(route, "route_code") ?? pick(r, "route_code"), route_name: pick(route, "route_name") ?? pick(r, "route_name"),
       start_point: pick(route, "start_point") ?? pick(r, "start_point"), end_point: pick(route, "end_point") ?? pick(r, "end_point") },
-    stops: Array.isArray(r.stops) ? r.stops : null, last_location: r.last_location || null
+    stops: Array.isArray(r.stops) ? r.stops : null,
+    last_location: r.last_location || null,
+    current_stop: r.current_stop || null,
+    next_stop: r.next_stop || null,
+    distance_to_next_stop_m: r.distance_to_next_stop_m ?? null,
+    eta_minutes: r.eta_minutes ?? null
   };
 }
 const sameId = (a, b) => a !== null && b !== null && String(a) === String(b);
@@ -287,9 +292,27 @@ function renderDashboard() {
   setText("cTripStatus", t ? statusLabel(t.status) : "No trip"); setText("cTripSub", t ? `Trip #${t.trip_id} · ${dash(t.trip_date)}` : "Select a trip to begin");
   const g = GPS_LABEL[state.gps.status];
   setText("cGpsStatus", g[2]); setText("cGpsSub", state.gps.time ? `Updated ${fmtTime(state.gps.time)}` : "Not sharing location");
-  setText("cNextStop", "Not available"); setText("cNextSub", "Stop progress is not tracked yet");
+  setText("cNextStop", t?.next_stop || "No upcoming stop");
+
+  const progressDetails = [];
+  if (t?.current_stop) progressDetails.push(`Current: ${t.current_stop}`);
+  if (t?.distance_to_next_stop_m != null) {
+    const distance = Number(t.distance_to_next_stop_m);
+    if (Number.isFinite(distance)) {
+      progressDetails.push(distance >= 1000
+        ? `${(distance / 1000).toFixed(1)} km away`
+        : `${Math.round(distance)} m away`);
+    }
+  }
+  if (t?.eta_minutes != null && Number.isFinite(Number(t.eta_minutes))) {
+    progressDetails.push(`ETA: ${Math.round(Number(t.eta_minutes))} min`);
+  }
+  setText("cNextSub", progressDetails.join(" · ") || "Waiting for route progress data");
+
   setText("cProgress", stops ? `${stops.length} stops` : "—");
-  setText("cProgressSub", stops ? "Total stops. Current and completed stops are not tracked yet." : (t ? "Stop list not available for this trip" : "—"));
+  setText("cProgressSub", t?.current_stop
+    ? `Current stop: ${t.current_stop}`
+    : (stops ? "Waiting for GPS-based stop progress" : (t ? "Stop list not available for this trip" : "—")));
   
   $("dashBus").innerHTML = bus ? row("Bus number", bus.bus_number) + row("Bus type", busType(bus.bus_type)) + row("Registration number", bus.registration_number) +
     row("Capacity", bus.capacity ? `${bus.capacity} seats` : null) + row("Assignment", t ? `Trip #${t.trip_id} · ${statusLabel(t.status)}` : "No trip selected") : emptyMsg("No bus is assigned to you yet.");
@@ -542,7 +565,28 @@ function renderMap(key) {
     pts.push([lat, lng]);
     L.marker([lat, lng], { icon: L.divIcon({ className: "", html: `<div class="num-pin">${esc(s.stop_order)}</div>`, iconSize: [26, 26] }) }).bindPopup(esc(s.stop_name)).addTo(m.layer);
   });
-  if (pts.length > 1) L.polyline(pts, { color: "#1d4ed8", weight: 3, dashArray: "6 8" }).addTo(m.layer); // joins stops in order; NOT the road path
+  if (pts.length > 1) {
+    const routeLine = L.polyline(pts, {
+      color: "#1d4ed8", weight: 3, dashArray: "6 8"
+    }).addTo(m.layer);
+
+    const coords = pts.map(([lat, lng]) => `${lng},${lat}`).join(";");
+
+    fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`)
+      .then(r => {
+        if (!r.ok) throw new Error("Routing unavailable");
+        return r.json();
+      })
+      .then(data => {
+        const road = data.routes?.[0]?.geometry?.coordinates;
+        if (!road?.length) return;
+        m.layer.removeLayer(routeLine);
+        L.polyline(road.map(([lng, lat]) => [lat, lng]), {
+          color: "#1d4ed8", weight: 4, opacity: 0.85
+        }).addTo(m.layer);
+      })
+      .catch(err => console.warn("Driver road routing:", err));
+  }
   const ll = t && t.last_location;
   if (ll && isFinite(Number(ll.latitude)) && isFinite(Number(ll.longitude))) {
     const p = [Number(ll.latitude), Number(ll.longitude)]; pts.push(p);

@@ -919,3 +919,10 @@ button { font-family: inherit; }
   .feature-item    { padding: 26px 22px; }
   .type-card       { padding: 28px 24px; }
 }
+
+/* About section service heading */
+.about-services-heading {
+    margin: 30px 0 18px;
+    font-size: 1.25rem;
+    color: var(--ink);
+}

@@ -647,6 +647,15 @@ async function sendLocation(c, timestamp) {
       })
     });
     const action = result.trip_action;
+
+    console.log("GPS GEOFENCE DEBUG:", {
+      inside: result.inside_campus,
+      action: result.trip_action,
+      tripId: result.trip_id,
+      confirmed: result.geofence_confirmed,
+      readings: result.gps_candidate_count,
+      required: result.gps_readings_required
+    });
     setMsg("gpsNote",
       action === "TRIP_STARTED" ? `Automatic trip ${result.trip_id} started. GPS is being shared.` :
       action === "TRIP_COMPLETED" ? `Trip ${result.trip_id} completed automatically.` :

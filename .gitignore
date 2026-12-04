@@ -45,3 +45,8 @@ frontend.log
 
 # Superset private configuration
 superset/docker/pythonpath_dev/superset_config.py
+
+# Build logs and temporary backups
+*.log
+*.before_*
+*.apk
