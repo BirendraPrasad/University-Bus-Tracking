@@ -162,11 +162,13 @@ document.addEventListener("DOMContentLoaded", function () {
             panel.className = "reset-panel";
 
             panel.innerHTML = `
+                <div class="reset-dialog" role="dialog" aria-modal="true" aria-labelledby="resetDialogTitle">
+                <button type="button" class="reset-close-btn" aria-label="Close popup">&times;</button>
                 <div class="reset-header">
                     <div class="reset-icon" aria-hidden="true">🔐</div>
                     <div>
                         <span class="reset-eyebrow">ACCOUNT RECOVERY</span>
-                        <h2>Forgot Password?</h2>
+                        <h2 id="resetDialogTitle">Forgot Password?</h2>
                         <p>Reset your password securely using email verification.</p>
                     </div>
                 </div>
@@ -228,9 +230,24 @@ document.addEventListener("DOMContentLoaded", function () {
                         ← Back to Login
                     </button>
                 </div>
+                </div>
             `;
 
             form.insertAdjacentElement("afterend", panel);
+
+            panel.querySelector(".reset-close-btn").addEventListener("click", () => panel.remove());
+
+            panel.addEventListener("click", event => {
+                if (event.target === panel) panel.remove();
+            });
+
+            const closeOnEscape = event => {
+                if (event.key === "Escape" && document.body.contains(panel)) {
+                    panel.remove();
+                    document.removeEventListener("keydown", closeOnEscape);
+                }
+            };
+            document.addEventListener("keydown", closeOnEscape);
 
             const resetEmail = panel.querySelector("#resetEmail");
             const requestBtn = panel.querySelector("#requestResetOtp");
