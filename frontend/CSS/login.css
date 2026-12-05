@@ -600,3 +600,231 @@ button { cursor: pointer; }
         flex-basis: 100%;
     }
 }
+
+
+
+/* =========================================
+   PROFESSIONAL FORGOT PASSWORD PANEL
+   ========================================= */
+.reset-panel {
+    width: 100%;
+    margin-top: 22px;
+    padding: 0;
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid #dce4ef;
+    border-radius: 18px;
+    box-shadow: 0 16px 42px rgba(4, 32, 74, .16);
+    color: var(--ink);
+    text-align: left;
+    animation: resetPanelIn .25s ease-out;
+}
+
+@keyframes resetPanelIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.reset-header {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 23px 25px;
+    color: #ffffff;
+    background: linear-gradient(120deg, #062B63, #0B3A78);
+}
+
+.reset-icon {
+    width: 52px;
+    height: 52px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(255,255,255,.25);
+    border-radius: 14px;
+    background: rgba(255,255,255,.12);
+    font-size: 25px;
+}
+
+.reset-eyebrow {
+    display: block;
+    margin-bottom: 5px;
+    color: #ffc45c;
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .13em;
+}
+
+.reset-header h2 {
+    margin: 0 0 5px;
+    color: #ffffff;
+    font-size: 1.35rem;
+}
+
+.reset-header p {
+    color: #dce7f8;
+    font-size: .82rem;
+    line-height: 1.5;
+}
+
+.reset-body {
+    padding: 24px 25px;
+}
+
+.reset-label {
+    display: block;
+    margin: 15px 0 7px;
+    color: #263b59;
+    font-size: .82rem;
+    font-weight: 700;
+}
+
+.reset-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 49px;
+    padding: 0 13px;
+    border: 1px solid #dce4ef;
+    border-radius: 10px;
+    background: #f8fafd;
+    color: #65758b;
+}
+
+.reset-input-wrap:focus-within {
+    border-color: var(--navy-2);
+    box-shadow: 0 0 0 3px rgba(11,58,120,.09);
+}
+
+.reset-input-wrap input {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--ink);
+    font-size: .9rem;
+}
+
+.reset-input,
+.reset-body input.reset-input {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 13px;
+    border: 1px solid #dce4ef;
+    border-radius: 10px;
+    outline: none;
+    background: #f8fafd;
+    color: var(--ink);
+    font-size: .9rem;
+}
+
+.reset-input:focus {
+    border-color: var(--navy-2);
+    box-shadow: 0 0 0 3px rgba(11,58,120,.09);
+}
+
+.reset-primary-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 49px;
+    margin-top: 18px;
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+    color: var(--navy);
+    font-size: .94rem;
+    font-weight: 800;
+    box-shadow: 0 7px 17px rgba(217,142,31,.22);
+    transition: transform .2s, box-shadow .2s, opacity .2s;
+}
+
+.reset-primary-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 22px rgba(217,142,31,.3);
+}
+
+.reset-primary-btn:disabled {
+    opacity: .65;
+    cursor: wait;
+    transform: none;
+}
+
+.reset-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 23px 0 5px;
+    color: #8793a3;
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .1em;
+}
+
+.reset-divider::before,
+.reset-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: #e5eaf1;
+}
+
+.reset-hint {
+    margin-top: 9px;
+    color: #718096;
+    font-size: .74rem;
+    line-height: 1.55;
+}
+
+.reset-status {
+    min-height: 0;
+    margin-top: 12px;
+    color: var(--navy-2);
+    font-size: .83rem;
+    font-weight: 600;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.reset-status:empty {
+    display: none;
+}
+
+.reset-status.success {
+    padding: 10px 12px;
+    border: 1px solid #bfe3cf;
+    border-radius: 9px;
+    background: #e8f6ee;
+    color: var(--success);
+}
+
+.reset-back-btn {
+    display: block;
+    margin: 15px auto 0;
+    padding: 8px 12px;
+    border: 0;
+    background: transparent;
+    color: var(--navy-2);
+    font-size: .84rem;
+    font-weight: 700;
+}
+
+.reset-back-btn:hover {
+    color: var(--gold-dark);
+    text-decoration: underline;
+}
+
+.reset-fields[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 520px) {
+    .reset-header { padding: 19px 17px; }
+    .reset-body { padding: 19px 17px; }
+    .reset-header h2 { font-size: 1.2rem; }
+}

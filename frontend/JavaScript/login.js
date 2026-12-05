@@ -159,38 +159,75 @@ document.addEventListener("DOMContentLoaded", function () {
 
             panel = document.createElement("div");
             panel.id = "passwordResetPanel";
-            panel.className = "form-message info";
-            panel.style.padding = "20px";
-            panel.style.marginTop = "15px";
+            panel.className = "reset-panel";
 
             panel.innerHTML = `
-                <h3>Forgot Password?</h3>
-                <p>Enter your registered email to receive a password reset OTP.</p>
-
-                <input type="email" id="resetEmail"
-                    placeholder="Registered email address">
-
-                <button type="button" id="requestResetOtp">
-                    Send Reset OTP
-                </button>
-
-                <div id="resetFields" hidden>
-                    <input type="text" id="resetOtp"
-                        placeholder="Enter 6-digit OTP"
-                        maxlength="6" inputmode="numeric">
-
-                    <input type="password" id="newResetPassword"
-                        placeholder="New password">
-
-                    <input type="password" id="confirmResetPassword"
-                        placeholder="Confirm new password">
-
-                    <button type="button" id="submitPasswordReset">
-                        Reset Password
-                    </button>
+                <div class="reset-header">
+                    <div class="reset-icon" aria-hidden="true">🔐</div>
+                    <div>
+                        <span class="reset-eyebrow">ACCOUNT RECOVERY</span>
+                        <h2>Forgot Password?</h2>
+                        <p>Reset your password securely using email verification.</p>
+                    </div>
                 </div>
 
-                <p id="resetMessage" role="status"></p>
+                <div class="reset-body">
+                    <label class="reset-label" for="resetEmail">Registered Email Address</label>
+                    <div class="reset-input-wrap">
+                        <span aria-hidden="true">✉</span>
+                        <input type="email" id="resetEmail"
+                            placeholder="Enter your registered email"
+                            autocomplete="email">
+                    </div>
+
+                    <button type="button" id="requestResetOtp" class="reset-primary-btn">
+                        Send Reset OTP
+                        <span aria-hidden="true">→</span>
+                    </button>
+
+                    <div id="resetFields" class="reset-fields" hidden>
+                        <div class="reset-divider">
+                            <span>EMAIL VERIFICATION</span>
+                        </div>
+
+                        <label class="reset-label" for="resetOtp">6-Digit OTP</label>
+                        <input type="text" id="resetOtp"
+                            class="reset-input"
+                            placeholder="Enter OTP"
+                            maxlength="6" inputmode="numeric"
+                            autocomplete="one-time-code">
+
+                        <label class="reset-label" for="newResetPassword">New Password</label>
+                        <input type="password" id="newResetPassword"
+                            class="reset-input"
+                            placeholder="Create a new password"
+                            autocomplete="new-password">
+
+                        <label class="reset-label" for="confirmResetPassword">Confirm New Password</label>
+                        <input type="password" id="confirmResetPassword"
+                            class="reset-input"
+                            placeholder="Re-enter your new password"
+                            autocomplete="new-password">
+
+                        <p class="reset-hint">
+                            Minimum 8 characters with uppercase, lowercase,
+                            number and special character.
+                        </p>
+
+                        <button type="button" id="submitPasswordReset"
+                            class="reset-primary-btn">
+                            Reset Password
+                            <span aria-hidden="true">→</span>
+                        </button>
+                    </div>
+
+                    <p id="resetMessage" class="reset-status"
+                        role="status" aria-live="polite"></p>
+
+                    <button type="button" id="resetBackToLogin" class="reset-back-btn">
+                        ← Back to Login
+                    </button>
+                </div>
             `;
 
             form.insertAdjacentElement("afterend", panel);
@@ -199,6 +236,11 @@ document.addEventListener("DOMContentLoaded", function () {
             const requestBtn = panel.querySelector("#requestResetOtp");
             const resetFields = panel.querySelector("#resetFields");
             const resetMessage = panel.querySelector("#resetMessage");
+
+            panel.querySelector("#resetBackToLogin").addEventListener("click", () => {
+                panel.remove();
+            });
+
 
             resetEmail.value = emailInput.value.trim();
 
