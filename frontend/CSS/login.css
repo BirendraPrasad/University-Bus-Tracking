@@ -933,3 +933,37 @@ button { cursor: pointer; }
     .reset-label { margin-top: 10px; }
     .reset-primary-btn { min-height: 44px; margin-top: 12px; }
 }
+
+
+/* Password visibility controls in reset modal */
+.reset-password-wrap {
+    position: relative;
+    width: 100%;
+}
+
+.reset-password-wrap .reset-input {
+    padding-right: 52px;
+}
+
+.reset-toggle-password {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #52647d;
+    font-size: 17px;
+    cursor: pointer;
+}
+
+.reset-toggle-password:hover {
+    background: #eaf1fb;
+    color: var(--navy-2);
+}

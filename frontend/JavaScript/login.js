@@ -200,16 +200,26 @@ document.addEventListener("DOMContentLoaded", function () {
                             autocomplete="one-time-code">
 
                         <label class="reset-label" for="newResetPassword">New Password</label>
-                        <input type="password" id="newResetPassword"
-                            class="reset-input"
-                            placeholder="Create a new password"
-                            autocomplete="new-password">
+                        <div class="reset-password-wrap">
+                            <input type="password" id="newResetPassword"
+                                class="reset-input"
+                                placeholder="Create a new password"
+                                autocomplete="new-password">
+                            <button type="button" class="reset-toggle-password"
+                                data-target="newResetPassword" aria-label="Show new password"
+                                aria-pressed="false">👁</button>
+                        </div>
 
                         <label class="reset-label" for="confirmResetPassword">Confirm New Password</label>
-                        <input type="password" id="confirmResetPassword"
-                            class="reset-input"
-                            placeholder="Re-enter your new password"
-                            autocomplete="new-password">
+                        <div class="reset-password-wrap">
+                            <input type="password" id="confirmResetPassword"
+                                class="reset-input"
+                                placeholder="Re-enter your new password"
+                                autocomplete="new-password">
+                            <button type="button" class="reset-toggle-password"
+                                data-target="confirmResetPassword" aria-label="Show confirm password"
+                                aria-pressed="false">👁</button>
+                        </div>
 
                         <p class="reset-hint">
                             Minimum 8 characters with uppercase, lowercase,
@@ -250,6 +260,24 @@ document.addEventListener("DOMContentLoaded", function () {
             document.addEventListener("keydown", closeOnEscape);
 
             const resetEmail = panel.querySelector("#resetEmail");
+
+            panel.querySelectorAll(".reset-toggle-password").forEach(button => {
+                button.addEventListener("click", () => {
+                    const target = panel.querySelector(
+                        "#" + button.dataset.target
+                    );
+                    const showing = target.type === "text";
+
+                    target.type = showing ? "password" : "text";
+                    button.setAttribute("aria-pressed", String(!showing));
+                    button.setAttribute(
+                        "aria-label",
+                        showing ? "Show password" : "Hide password"
+                    );
+                    button.textContent = showing ? "👁" : "🙈";
+                });
+            });
+
             const requestBtn = panel.querySelector("#requestResetOtp");
             const resetFields = panel.querySelector("#resetFields");
             const resetMessage = panel.querySelector("#resetMessage");
