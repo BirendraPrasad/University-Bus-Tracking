@@ -901,3 +901,35 @@ button { cursor: pointer; }
     .reset-panel { padding: 12px; }
     .reset-dialog { max-height: calc(100dvh - 24px); }
 }
+
+
+/* Final viewport-centered modal positioning */
+.reset-panel {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 !important;
+    padding: 16px !important;
+    overflow-y: auto !important;
+    background: rgba(3, 17, 40, .72) !important;
+    z-index: 99999 !important;
+}
+
+.reset-dialog {
+    width: min(100%, 460px);
+    max-height: calc(100dvh - 32px);
+    margin: auto !important;
+    overflow-y: auto;
+}
+
+@media (max-height: 750px) {
+    .reset-header { padding-top: 16px; padding-bottom: 16px; }
+    .reset-body { padding-top: 14px; padding-bottom: 14px; }
+    .reset-label { margin-top: 10px; }
+    .reset-primary-btn { min-height: 44px; margin-top: 12px; }
+}

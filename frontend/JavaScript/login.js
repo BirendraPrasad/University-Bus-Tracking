@@ -233,7 +233,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 </div>
             `;
 
-            form.insertAdjacentElement("afterend", panel);
+            document.body.appendChild(panel);
 
             panel.querySelector(".reset-close-btn").addEventListener("click", () => panel.remove());
 
