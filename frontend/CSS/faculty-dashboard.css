@@ -1190,3 +1190,31 @@ a{color:inherit;text-decoration:none}
     min-height: 380px;
   }
 }
+
+
+/* Chanakya University official horizontal logo */
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+.sidebar-brand .logo-box {
+  width: 170px;
+  height: 51px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  background: transparent;
+  border-radius: 0;
+  padding: 0;
+}
+.sidebar-brand .logo-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: left center;
+}
+.sidebar-brand .brand-text {
+  display: none;
+}
