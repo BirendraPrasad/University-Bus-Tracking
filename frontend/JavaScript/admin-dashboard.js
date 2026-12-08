@@ -1608,6 +1608,42 @@ function renderStopRouteOptions() {
 
 
 
+// Populate Assigned Driver dropdown for Add/Edit Bus
+function renderBusDriverOptions(preferredValue) {
+  var sel = $("bus_driver");
+  if (!sel) return;
+
+  var currentValue = preferredValue !== undefined
+    ? String(preferredValue || "")
+    : sel.value;
+
+  var frag = document.createDocumentFragment();
+  var placeholder = el("option", null, "Select a driver");
+  placeholder.value = "";
+  frag.appendChild(placeholder);
+
+  if (status.drivers === "ready" && Array.isArray(data.drivers)) {
+    data.drivers.forEach(function (driver) {
+      var option = el(
+        "option",
+        null,
+        driver.name + " (" + driver.email + ")"
+      );
+      option.value = String(driver.driver_id);
+      frag.appendChild(option);
+    });
+  }
+
+  sel.replaceChildren(frag);
+
+  if (currentValue && sel.querySelector('option[value="' + currentValue + '"]')) {
+    sel.value = currentValue;
+  } else {
+    sel.value = "";
+  }
+}
+
+
 // Populate Assigned Route dropdown for Add/Edit Bus
 function renderBusRouteOptions(preferredValue) {
   var sel = $("bus_route");
@@ -2374,6 +2410,7 @@ function openBusEditor(bus) {
   $("capacity").value = bus.capacity || "";
   $("registration_number").value = bus.registration_number || "";
   renderBusRouteOptions(bus.route_id);
+  renderBusDriverOptions(bus.driver_id);
 
   $("front_photo").value = "";
   $("side_photo").value = "";
@@ -2446,6 +2483,7 @@ document.querySelectorAll('[data-open-dialog="dlg-bus"]').forEach(function (btn)
 
     busForm.reset();
     renderBusRouteOptions("");
+    renderBusDriverOptions("");
 
     setBusPhotoPreview("front_photo", "front_photo_preview", null);
     setBusPhotoPreview("side_photo", "side_photo_preview", null);
@@ -2717,6 +2755,9 @@ if (busForm) {
 
     var wasEditing = editingBusId !== null;
     var busId = editingBusId;
+    var selectedDriverId = $("bus_driver").value
+      ? Number($("bus_driver").value)
+      : null;
 
     saveButton.disabled = true;
     saveButton.textContent = "Saving...";
@@ -2753,7 +2794,18 @@ if (busForm) {
         });
       })
       .then(function (id) {
-        return uploadBusPhotos(id);
+        return uploadBusPhotos(id).then(function () {
+          if (!selectedDriverId) return id;
+
+          return apiMutation(
+            "/users/buses/" + id + "/driver",
+            "PUT",
+            { driver_id: selectedDriverId },
+            false
+          ).then(function () {
+            return id;
+          });
+        });
       })
       .then(function () {
         toast(
