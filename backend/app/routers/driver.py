@@ -517,7 +517,7 @@ def _process_geofence_location(bus_id: int, loc: LocationIn, source: str, expect
 
     GPS_STALE_SECONDS = 60
     GPS_FUTURE_TOLERANCE_SECONDS = 10
-    GPS_MAX_SAMPLE_GAP_SECONDS = 10
+    GPS_MAX_SAMPLE_GAP_SECONDS = 15
     REQUIRED_GPS_READINGS = 5
     REQUIRED_DWELL_SECONDS = 20
 
