@@ -1,3 +1,4 @@
+import pytest
 from datetime import datetime, timedelta, timezone
 
 import backend.app.routers.driver as driver
@@ -120,3 +121,114 @@ def test_simulated_gps_completes_trip(monkeypatch):
     assert result["trip_action"] == "TRIP_COMPLETED"
     assert result["trip_id"] == 501
     assert result["geofence_confirmed"] is True
+
+
+def test_duplicate_gps_timestamp_rejected(monkeypatch):
+    connection = FakeConnection("complete")
+    recorded_at = datetime.now(timezone.utc)
+    original_execute = connection.fake_cursor.execute
+
+    def patched_execute(query, params=None):
+        original_execute(query, params)
+        if "select candidate_inside" in " ".join(query.split()).lower():
+            connection.fake_cursor.one = (
+                True, recorded_at, recorded_at, 4, recorded_at
+            )
+
+    connection.fake_cursor.execute = patched_execute
+    monkeypatch.setattr(driver, "get_connection", lambda: connection)
+
+    loc = driver.LocationIn(
+        latitude=driver.CAMPUS_LAT,
+        longitude=driver.CAMPUS_LNG,
+        recorded_at=recorded_at,
+    )
+
+    with pytest.raises(driver.HTTPException) as exc:
+        driver._process_geofence_location(1, loc, "SIMULATED")
+
+    assert exc.value.status_code == 409
+
+
+def test_out_of_order_gps_timestamp_rejected(monkeypatch):
+    connection = FakeConnection("complete")
+    recorded_at = datetime.now(timezone.utc)
+    original_execute = connection.fake_cursor.execute
+
+    def patched_execute(query, params=None):
+        original_execute(query, params)
+        if "select candidate_inside" in " ".join(query.split()).lower():
+            connection.fake_cursor.one = (
+                True, recorded_at, recorded_at, 4,
+                recorded_at + timedelta(seconds=5)
+            )
+
+    connection.fake_cursor.execute = patched_execute
+    monkeypatch.setattr(driver, "get_connection", lambda: connection)
+
+    loc = driver.LocationIn(
+        latitude=driver.CAMPUS_LAT,
+        longitude=driver.CAMPUS_LNG,
+        recorded_at=recorded_at,
+    )
+
+    with pytest.raises(driver.HTTPException) as exc:
+        driver._process_geofence_location(1, loc, "SIMULATED")
+
+    assert exc.value.status_code == 409
+
+
+def test_insufficient_gps_readings_do_not_complete_trip(monkeypatch):
+    connection = FakeConnection("complete")
+    original_execute = connection.fake_cursor.execute
+
+    def patched_execute(query, params=None):
+        original_execute(query, params)
+        if "select candidate_inside" in " ".join(query.split()).lower():
+            now = datetime.now(timezone.utc)
+            connection.fake_cursor.one = (
+                True,
+                now - timedelta(seconds=10),
+                now - timedelta(seconds=5),
+                3,
+                now - timedelta(seconds=1),
+            )
+
+    connection.fake_cursor.execute = patched_execute
+    monkeypatch.setattr(driver, "get_connection", lambda: connection)
+    monkeypatch.setattr(driver, "producer", None)
+
+    loc = driver.LocationIn(
+        latitude=driver.CAMPUS_LAT,
+        longitude=driver.CAMPUS_LNG,
+        recorded_at=datetime.now(timezone.utc),
+    )
+
+    result = driver._process_geofence_location(1, loc, "SIMULATED")
+
+    assert result["trip_action"] == "NONE"
+    assert result["geofence_confirmed"] is False
+
+
+def test_other_source_active_trip_is_rejected(monkeypatch):
+    connection = FakeConnection("start")
+    original_execute = connection.fake_cursor.execute
+
+    def patched_execute(query, params=None):
+        original_execute(query, params)
+        if "select trip_id, route_id, source" in " ".join(query.split()).lower():
+            connection.fake_cursor.all = [(501, 1, "REAL")]
+
+    connection.fake_cursor.execute = patched_execute
+    monkeypatch.setattr(driver, "get_connection", lambda: connection)
+
+    loc = driver.LocationIn(
+        latitude=driver.CAMPUS_LAT + 0.02,
+        longitude=driver.CAMPUS_LNG,
+        recorded_at=datetime.now(timezone.utc),
+    )
+
+    with pytest.raises(driver.HTTPException) as exc:
+        driver._process_geofence_location(1, loc, "SIMULATED")
+
+    assert exc.value.status_code == 409
