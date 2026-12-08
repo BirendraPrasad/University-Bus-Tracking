@@ -108,9 +108,10 @@ function normalizeTrip(r) {
   const bus = r.bus || {}, route = r.route || {};
   const status = pick(r, "status", "trip_status");
   return {
-    trip_id: pick(r, "trip_id", "id"), trip_date: pick(r, "trip_date", "date"),
+    trip_id: pick(r, "trip_id", "id"), daily_trip_number: pick(r, "daily_trip_number"), trip_date: pick(r, "trip_date", "date"),
     start_time: pick(r, "start_time"), end_time: pick(r, "end_time"), status: status ? String(status).toUpperCase() : null,
     bus: {
+      bus_id: pick(bus, "bus_id", "id") ?? pick(r, "bus_id"),
       bus_number: pick(bus, "bus_number") ?? pick(r, "bus_number"),
       bus_type: pick(bus, "bus_type") ?? pick(r, "bus_type"),
       capacity: pick(bus, "capacity") ?? pick(r, "capacity"),
@@ -129,6 +130,58 @@ function normalizeTrip(r) {
   };
 }
 const sameId = (a, b) => a !== null && b !== null && String(a) === String(b);
+
+function dailyTripLabel(trip) {
+  if (!trip) return "—";
+
+  const status = String(trip.status || "").toUpperCase();
+  if (!["ACTIVE", "COMPLETED"].includes(status)) return "—";
+
+  if (Number(trip.daily_trip_number) > 0) {
+    return "Trip " + String(trip.daily_trip_number).padStart(2, "0");
+  }
+
+  const all = [
+    ...(state.history || []),
+    ...(state.available || []),
+    ...(state.serverTrip ? [state.serverTrip] : [])
+  ];
+
+  const unique = new Map();
+  all.forEach(t => {
+    if (t && t.trip_id != null) unique.set(String(t.trip_id), t);
+  });
+
+  const busKey = t => String(
+    t.bus?.bus_id ?? t.bus_id ?? t.bus?.bus_number ?? t.bus_number ?? ""
+  );
+  const dateKey = t => String(t.trip_date || "").slice(0, 10);
+
+  const ordered = [...unique.values()]
+    .filter(t => ["ACTIVE", "COMPLETED"].includes(String(t.status || "").toUpperCase()))
+    .sort((a, b) =>
+      dateKey(a).localeCompare(dateKey(b)) ||
+      busKey(a).localeCompare(busKey(b), undefined, { numeric: true }) ||
+      String(a.start_time || "").localeCompare(String(b.start_time || "")) ||
+      Number(a.trip_id) - Number(b.trip_id)
+    );
+
+  let serial = 0;
+  let previousKey = "";
+
+  for (const t of ordered) {
+    const key = dateKey(t) + "|BUS|" + busKey(t);
+    serial = key === previousKey ? serial + 1 : 1;
+    previousKey = key;
+
+    if (String(t.trip_id) === String(trip.trip_id)) {
+      return "Trip " + String(serial).padStart(2, "0");
+    }
+  }
+
+  return "—";
+}
+
 function selectedAvailable() { return state.available ? state.available.find((t) => sameId(t.trip_id, state.selectedId)) || null : null; }
 /* The trip the dashboard works with: the selected trip (enriched with backend detail when
    GET /drivers/me/trip returned that same trip), otherwise the backend's own current trip. */
@@ -289,7 +342,7 @@ function renderDashboard() {
   setText("cBusMeta", bus ? `${dash(busType(bus.bus_type))} · ${dash(bus.registration_number)}` : "Ask the transport office");
   setText("cRouteCode", t ? dash(t.route.route_code) : "—"); setText("cRouteName", t ? dash(t.route.route_name) : "No trip selected");
   setText("cRoutePoints", t ? `${dash(t.route.start_point)} → ${dash(t.route.end_point)}` : "");
-  setText("cTripStatus", t ? statusLabel(t.status) : "No trip"); setText("cTripSub", t ? `Trip #${t.trip_id} · ${dash(t.trip_date)}` : "Select a trip to begin");
+  setText("cTripStatus", t ? statusLabel(t.status) : "No trip"); setText("cTripSub", t ? `${dailyTripLabel(t)} · ${dash(t.trip_date)}` : "Select a trip to begin");
   const g = GPS_LABEL[state.gps.status];
   setText("cGpsStatus", g[2]); setText("cGpsSub", state.gps.time ? `Updated ${fmtTime(state.gps.time)}` : "Not sharing location");
   setText("cNextStop", t?.next_stop || "No upcoming stop");
@@ -315,7 +368,7 @@ function renderDashboard() {
     : (stops ? "Waiting for GPS-based stop progress" : (t ? "Stop list not available for this trip" : "—")));
   
   $("dashBus").innerHTML = bus ? row("Bus number", bus.bus_number) + row("Bus type", busType(bus.bus_type)) + row("Registration number", bus.registration_number) +
-    row("Capacity", bus.capacity ? `${bus.capacity} seats` : null) + row("Assignment", t ? `Trip #${t.trip_id} · ${statusLabel(t.status)}` : "No trip selected") : emptyMsg("No bus is assigned to you yet.");
+    row("Capacity", bus.capacity ? `${bus.capacity} seats` : null) + row("Assignment", t ? `${dailyTripLabel(t)} · ${statusLabel(t.status)}` : "No trip selected") : emptyMsg("No bus is assigned to you yet.");
 }
 function renderDriverJourneyTimeline(t, targetId) {
   const box = $(targetId);
@@ -375,7 +428,7 @@ function renderBus() {
 
   $("busDetails").innerHTML = bus ? row("Bus number", bus.bus_number) + row("Bus type", busType(bus.bus_type)) + row("Registration number", bus.registration_number) +
     row("Capacity", bus.capacity ? `${bus.capacity} seats` : null) + row("Driver", state.profile.name) +
-    row("Current trip", t ? `#${t.trip_id}` : "No trip selected") + row("Bus status", t ? statusLabel(t.status) : "No trip selected") : emptyMsg("No bus is assigned to you yet.");
+    row("Current trip", t ? dailyTripLabel(t) : "No trip selected") + row("Bus status", t ? statusLabel(t.status) : "No trip selected") : emptyMsg("No bus is assigned to you yet.");
 }
 function stopsMissingText(t) { return t ? "Stops for this trip are not available. If you selected a trip other than the server's current one, the backend needs the optional trip_id support on GET /drivers/me/trip." : "Select a trip to see its route."; }
 function renderRoute() {
@@ -400,7 +453,7 @@ function renderTrips() {
   box.innerHTML = list.map((t) => {
     const sel = sameId(t.trip_id, state.selectedId);
     return `<article class="trip-card${sel ? " selected" : ""}">
-      <div class="trip-card-top"><strong>Trip #${esc(t.trip_id)}</strong>${statusBadge(t.status)}</div>
+      <div class="trip-card-top"><strong>${esc(dailyTripLabel(t))}</strong>${statusBadge(t.status)}</div>
       <div class="trip-meta">
         <div><span>Bus</span><b>${esc(dash(t.bus.bus_number))}</b></div><div><span>Date</span><b>${esc(dash(t.trip_date))}</b></div>
         <div class="full"><span>Route</span><b>${esc(dash(t.route.route_code))} · ${esc(dash(t.route.route_name))}</b></div>
@@ -413,7 +466,7 @@ function renderTrips() {
 function renderTrip() {
   const t = currentTrip();
   $("tripBadge").className = `badge ${t ? (TRIP_BADGE[t.status] || [""])[0] : ""}`; setText("tripBadge", t ? statusLabel(t.status) : "No trip");
-  $("tripDetails").innerHTML = t ? row("Trip ID", t.trip_id) + row("Bus number", t.bus.bus_number) + row("Route code", t.route.route_code) + row("Route name", t.route.route_name) +
+  $("tripDetails").innerHTML = t ? row("Trip number", dailyTripLabel(t)) + row("Bus number", t.bus.bus_number) + row("Route code", t.route.route_code) + row("Route name", t.route.route_name) +
     row("Driver", state.profile.name) + row("Trip date", t.trip_date) + row("Start time", fmtDT(t.start_time)) + row("End time", fmtDT(t.end_time)) + row("Status", statusLabel(t.status))
     : emptyMsg(state.selectedId === null && state.serverTripError ? state.serverTripError.message : "No trip selected. Choose one under Available Trips.");
   $("startTripBtn").disabled = state.busy || !(t && t.status === "SCHEDULED");
@@ -490,17 +543,8 @@ function renderHistory() {
   body.innerHTML = Object.entries(grouped)
     .sort(([a], [b]) => b.localeCompare(a))
     .map(([date, trips]) => {
-      // Assign serial numbers in creation order, restarting for each date.
-      trips.sort((a, b) => Number(a.trip_id) - Number(b.trip_id));
-
-      let dailySerial = 0;
-      const numberedTrips = trips.map(t => {
-        const actual = ["ACTIVE", "COMPLETED"].includes(
-          String(t.status || "").toUpperCase()
-        );
-        if (actual) dailySerial++;
-        return { ...t, dailySerial: actual ? dailySerial : null };
-      });
+      trips.sort((a, b) => String(a.start_time || "").localeCompare(String(b.start_time || "")) || Number(a.trip_id) - Number(b.trip_id));
+      const numberedTrips = trips.map(t => ({ ...t, dailySerial: dailyTripLabel(t) }));
 
       const completed = trips.filter(t =>
         String(t.status).toUpperCase() === "COMPLETED"
@@ -510,7 +554,7 @@ function renderHistory() {
       ).length;
 
       const rows = numberedTrips.map(t => `<tr>
-        <td>${t.dailySerial ? `Trip ${String(t.dailySerial).padStart(2, "0")}` : "—"}</td>
+        <td>${t.dailySerial}</td>
         <td>${esc(dash(t.trip_date))}</td>
         <td>${esc(dash(t.bus.bus_number))}</td>
         <td>${esc(dash(t.route.route_code))}</td>
@@ -618,7 +662,7 @@ async function selectTrip(id) {
   state.selectedId = trip.trip_id; state.busy = true; renderAll();
   await fetchServerTrip();
   state.busy = false; renderAll();
-  setMsg("tripsMsg", `Trip #${trip.trip_id} selected.`, "ok");
+  setMsg("tripsMsg", "Trip selected successfully.", "ok");
 }
 async function refreshTrips() {
   if (state.busy || state.loadingTrips) return;

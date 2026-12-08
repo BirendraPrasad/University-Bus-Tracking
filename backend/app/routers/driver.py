@@ -61,7 +61,29 @@ TRIP_SELECT = """
     SELECT t.trip_id, t.trip_date, t.start_time, t.end_time, t.status,
            b.bus_id, b.bus_number, b.bus_type, b.capacity, b.registration_number,
            r.route_id, r.route_code, r.route_name, r.start_point, r.end_point,
-           b.front_photo, b.side_photo
+           b.front_photo, b.side_photo,
+           (
+               SELECT COUNT(*)::int
+               FROM trips tx
+               WHERE tx.bus_id = t.bus_id
+                 AND tx.trip_date = t.trip_date
+                 AND tx.status IN ('ACTIVE', 'COMPLETED')
+                 AND (
+                     (
+                         tx.start_time IS NOT NULL
+                         AND (
+                             t.start_time IS NULL
+                             OR tx.start_time < t.start_time
+                             OR (tx.start_time = t.start_time AND tx.trip_id <= t.trip_id)
+                         )
+                     )
+                     OR (
+                         tx.start_time IS NULL
+                         AND t.start_time IS NULL
+                         AND tx.trip_id <= t.trip_id
+                     )
+                 )
+           ) AS daily_trip_number
     FROM trips t
     JOIN buses b ON b.bus_id = t.bus_id
     JOIN routes r ON r.route_id = t.route_id
@@ -75,6 +97,7 @@ def _trip_dict(t):
         "start_time": _iso(t[2]),
         "end_time": _iso(t[3]),
         "status": t[4],
+        "daily_trip_number": t[17],
         "bus": {
             "bus_id": t[5],
             "bus_number": t[6],

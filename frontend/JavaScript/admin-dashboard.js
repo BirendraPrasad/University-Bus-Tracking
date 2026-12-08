@@ -2175,34 +2175,34 @@ function dailyTripNumber(row) {
     return "—";
   }
 
-  var busFilter = $("trip-bus-filter").value;
-  var driverFilter = $("trip-driver-filter").value;
-
-  // Bus-wise view: serial per bus per day.
-  // Driver-wise view: serial per driver per day.
-  // Default view: serial per day across all trips.
   function groupKey(t) {
     var date = String(t.trip_date || "").slice(0, 10);
-    if (busFilter) return date + "|BUS|" + t.bus_id;
-    if (driverFilter) return date + "|DRIVER|" + t.driver_id;
-    return date + "|ALL";
+    return date + "|BUS|" + t.bus_id;
   }
 
   var ordered = trips.slice().sort(function (a, b) {
-    var dateCompare = String(a.trip_date || "").localeCompare(String(b.trip_date || ""));
+    var dateCompare = String(a.trip_date || "").slice(0, 10)
+      .localeCompare(String(b.trip_date || "").slice(0, 10));
+
     if (dateCompare !== 0) return dateCompare;
+
+    var busCompare = Number(a.bus_id) - Number(b.bus_id);
+    if (busCompare !== 0) return busCompare;
 
     var timeA = a.start_time ? new Date(a.start_time).getTime() : 0;
     var timeB = b.start_time ? new Date(b.start_time).getTime() : 0;
+
     if (timeA !== timeB) return timeA - timeB;
 
     return Number(a.trip_id) - Number(b.trip_id);
   });
 
   var counters = {};
+
   for (var i = 0; i < ordered.length; i++) {
     var t = ordered[i];
     var s = String(t.status || "").toUpperCase();
+
     if (s !== "ACTIVE" && s !== "COMPLETED") continue;
 
     var key = groupKey(t);
