@@ -119,10 +119,11 @@ def create_trip(
                 SELECT trip_id
                 FROM trips
                 WHERE status IN ('SCHEDULED', 'ACTIVE')
+                  AND trip_date = %s
                   AND (bus_id = %s OR driver_id = %s)
                 LIMIT 1
                 """,
-                (trip.bus_id, trip.driver_id),
+                (trip.trip_date, trip.bus_id, trip.driver_id),
             )
             if cur.fetchone():
                 raise HTTPException(
