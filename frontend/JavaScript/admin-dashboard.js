@@ -1311,6 +1311,7 @@ tables.trips = new DataTable({
     rowClass: function (r) { return r.route_id === selectedRouteId ? "is-selected" : ""; },
     searchText: function (r) { return textOf(r.route_code) + " " + textOf(r.route_name) + " " + textOf(r.start_point) + " " + textOf(r.end_point); },
     columns: [
+      { num: true, cell: function (r) { return r.route_id; } },
       { cell: function (r) { return el("span", "cell-main", r.route_code); } },
       { cell: function (r) { return r.route_name; } },
       { cell: function (r) { return r.start_point; } },
