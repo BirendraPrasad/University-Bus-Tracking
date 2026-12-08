@@ -46,3 +46,12 @@ def test_future_gps_is_rejected():
     with pytest.raises(HTTPException) as exc:
         _process_geofence_location(999, loc, "SIMULATED")
     assert exc.value.status_code == 422
+
+def test_invalid_gps_source_is_rejected():
+    loc = LocationIn(
+        latitude=13.219992,
+        longitude=77.753943
+    )
+    with pytest.raises(HTTPException) as exc:
+        _process_geofence_location(999, loc, "INVALID")
+    assert exc.value.status_code == 400
