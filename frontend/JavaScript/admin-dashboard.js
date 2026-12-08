@@ -1588,7 +1588,7 @@ function renderStopRouteOptions() {
       var option = el(
         "option",
         null,
-        route.route_code + " - " + route.route_name
+        "ID: " + route.route_id + " | " + route.route_code + " - " + route.route_name
       );
       option.value = String(route.route_id);
       frag.appendChild(option);
@@ -1675,7 +1675,7 @@ function renderBusRouteOptions(preferredValue) {
       var option = el(
         "option",
         null,
-        route.route_code + " - " + route.route_name
+        "ID: " + route.route_id + " | " + route.route_code + " - " + route.route_name
       );
       option.value = String(route.route_id);
       frag.appendChild(option);
