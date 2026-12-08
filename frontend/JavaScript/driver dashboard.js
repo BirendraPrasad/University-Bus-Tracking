@@ -119,7 +119,7 @@ function normalizeTrip(r) {
       front_photo: pick(bus, "front_photo") ?? pick(r, "front_photo"),
       side_photo: pick(bus, "side_photo") ?? pick(r, "side_photo")
     },    
-    route: { route_code: pick(route, "route_code") ?? pick(r, "route_code"), route_name: pick(route, "route_name") ?? pick(r, "route_name"),
+    route: { route_id: pick(route, "route_id") ?? pick(r, "route_id"), route_code: pick(route, "route_code") ?? pick(r, "route_code"), route_name: pick(route, "route_name") ?? pick(r, "route_name"),
       start_point: pick(route, "start_point") ?? pick(r, "start_point"), end_point: pick(route, "end_point") ?? pick(r, "end_point") },
     stops: Array.isArray(r.stops) ? r.stops : null,
     last_location: r.last_location || null,
@@ -434,7 +434,7 @@ function stopsMissingText(t) { return t ? "Stops for this trip are not available
 function renderRoute() {
   const t = currentTrip();
   renderDriverJourneyTimeline(t, "driverRouteJourneyTimeline");
-  $("routeInfo").innerHTML = t ? row("Route code", t.route.route_code) + row("Route name", t.route.route_name) + row("Start point", t.route.start_point) + row("End point", t.route.end_point)
+  $("routeInfo").innerHTML = t ? row("Route ID", t.route.route_id) + row("Route code", t.route.route_code) + row("Route name", t.route.route_name) + row("Start point", t.route.start_point) + row("End point", t.route.end_point)
     : emptyMsg(state.serverTripError && state.selectedId === null ? state.serverTripError.message : "No trip selected.");
   $("stopsList").innerHTML = t && t.stops && t.stops.length ? t.stops.map((s) => {
     const lat = Number(s.latitude), lng = Number(s.longitude);
@@ -456,7 +456,7 @@ function renderTrips() {
       <div class="trip-card-top"><strong>${esc(dailyTripLabel(t))}</strong>${statusBadge(t.status)}</div>
       <div class="trip-meta">
         <div><span>Bus</span><b>${esc(dash(t.bus.bus_number))}</b></div><div><span>Date</span><b>${esc(dash(t.trip_date))}</b></div>
-        <div class="full"><span>Route</span><b>${esc(dash(t.route.route_code))} · ${esc(dash(t.route.route_name))}</b></div>
+        <div class="full"><span>Route</span><b>ID: ${esc(dash(t.route.route_id))} · ${esc(dash(t.route.route_code))} · ${esc(dash(t.route.route_name))}</b></div>
         <div class="full"><span>From → To</span><b>${esc(dash(t.route.start_point))} → ${esc(dash(t.route.end_point))}</b></div>
         <div><span>Start time</span><b>${esc(t.start_time ? fmtTime(t.start_time) : "Not started")}</b></div>
       </div>
@@ -466,7 +466,7 @@ function renderTrips() {
 function renderTrip() {
   const t = currentTrip();
   $("tripBadge").className = `badge ${t ? (TRIP_BADGE[t.status] || [""])[0] : ""}`; setText("tripBadge", t ? statusLabel(t.status) : "No trip");
-  $("tripDetails").innerHTML = t ? row("Trip number", dailyTripLabel(t)) + row("Bus number", t.bus.bus_number) + row("Route code", t.route.route_code) + row("Route name", t.route.route_name) +
+  $("tripDetails").innerHTML = t ? row("Trip number", dailyTripLabel(t)) + row("Bus number", t.bus.bus_number) + row("Route ID", t.route.route_id) + row("Route code", t.route.route_code) + row("Route name", t.route.route_name) +
     row("Driver", state.profile.name) + row("Trip date", t.trip_date) + row("Start time", fmtDT(t.start_time)) + row("End time", fmtDT(t.end_time)) + row("Status", statusLabel(t.status))
     : emptyMsg(state.selectedId === null && state.serverTripError ? state.serverTripError.message : "No trip selected. Choose one under Available Trips.");
   $("startTripBtn").disabled = state.busy || !(t && t.status === "SCHEDULED");
