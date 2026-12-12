@@ -3350,7 +3350,8 @@ const PAGE_TITLES = {
 
   profile: "My Profile",
 
-  settings: "Settings"
+  settings: "Settings",
+  support: "Transport Help Center"
 };
 
 
@@ -3409,6 +3410,8 @@ function showSection(
 
   refreshMaps();
 }
+
+window.openStudentSupport = () => showSection("support");
 
 
 function openDrawer() {
