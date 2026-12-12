@@ -596,3 +596,35 @@ tr.is-selected:hover { background: var(--blue-100); }
   object-fit: contain;
   object-position: center;
 }
+
+/* Support Management - Save Update Button */
+.support-save-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 11px 22px;
+    background: #174ea6;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.support-save-btn:hover:not(:disabled) {
+    background: #123d85;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(23, 78, 166, 0.25);
+}
+
+.support-save-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.support-save-btn:focus-visible {
+    outline: 3px solid rgba(23, 78, 166, 0.3);
+    outline-offset: 3px;
+}

@@ -35,7 +35,7 @@
         response.placeholder = "Write a response to the student...";
         response.value = r.admin_response || "";
         response.style.cssText = "display:block;width:100%;padding:10px;margin:10px 0";
-        const save = document.createElement("button"); save.className = "btn"; save.textContent = "Save Update";
+        const save = document.createElement("button"); save.className = "support-save-btn"; save.textContent = "Save Update";
         save.addEventListener("click", async () => {
           save.disabled = true; msg.textContent = "Saving...";
           try {
