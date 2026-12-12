@@ -1,5 +1,6 @@
 from backend.app.routers import superset
 from backend.app.routers import notifications
+from backend.app.routers import support
 from fastapi import FastAPI, HTTPException
 from backend.app.database.connection import get_connection
 from backend.app.routers.user import router as user_router
@@ -131,3 +132,5 @@ app.include_router(notifications.router)
 app.include_router(superset.router)
 
 app.include_router(bulk_import_router)
+
+app.include_router(support.router)

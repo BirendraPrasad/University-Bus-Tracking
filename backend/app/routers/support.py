@@ -1,0 +1,122 @@
+from fastapi import APIRouter, Depends, HTTPException, Body
+from backend.app.dependencies import get_current_user, require_admin
+from backend.app.database.connection import get_connection
+
+router = APIRouter(prefix="/support", tags=["Transport Support"])
+
+CATEGORIES = {
+    "Bus & Route Issue", "Live Tracking Issue", "Driver & Trip Issue",
+    "Timetable Issue", "Account & Login Issue", "Other Transport Support"
+}
+STATUSES = {"Pending", "In Progress", "Resolved"}
+
+def ensure_table(cur):
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS support_requests (
+            request_id BIGSERIAL PRIMARY KEY,
+            user_id INTEGER NOT NULL REFERENCES users(user_id),
+            category VARCHAR(100) NOT NULL,
+            subject VARCHAR(200) NOT NULL,
+            description TEXT NOT NULL,
+            status VARCHAR(30) NOT NULL DEFAULT 'Pending',
+            admin_response TEXT,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+def serialize(row):
+    return {
+        "request_id": row[0], "student_name": row[1], "student_email": row[2],
+        "category": row[3], "subject": row[4], "description": row[5],
+        "status": row[6], "admin_response": row[7],
+        "created_at": row[8].isoformat() if row[8] else None,
+        "updated_at": row[9].isoformat() if row[9] else None
+    }
+
+@router.post("/requests")
+def create_request(data: dict = Body(...), user=Depends(get_current_user)):
+    category = str(data.get("category", "")).strip()
+    subject = str(data.get("subject", "")).strip()
+    description = str(data.get("description", "")).strip()
+    if category not in CATEGORIES or not subject or not description:
+        raise HTTPException(422, "Select a category and enter subject and description")
+    if len(subject) > 200 or len(description) > 5000:
+        raise HTTPException(422, "Subject or description is too long")
+    conn = get_connection()
+    try:
+        with conn.cursor() as cur:
+            ensure_table(cur)
+            cur.execute("""
+                INSERT INTO support_requests(user_id, category, subject, description)
+                VALUES (%s,%s,%s,%s) RETURNING request_id
+            """, (user["user_id"], category, subject, description))
+            request_id = cur.fetchone()[0]
+        conn.commit()
+        return {"message": "Support request submitted", "request_id": request_id}
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+@router.get("/requests")
+def my_requests(user=Depends(get_current_user)):
+    conn = get_connection()
+    try:
+        with conn.cursor() as cur:
+            ensure_table(cur)
+            cur.execute("""
+                SELECT r.request_id,u.name,u.email,r.category,r.subject,r.description,
+                       r.status,r.admin_response,r.created_at,r.updated_at
+                FROM support_requests r JOIN users u ON u.user_id=r.user_id
+                WHERE r.user_id=%s ORDER BY r.created_at DESC
+            """, (user["user_id"],))
+            rows = cur.fetchall()
+        conn.commit()
+        return {"requests": [serialize(r) for r in rows]}
+    finally:
+        conn.close()
+
+@router.get("/admin/requests")
+def all_requests(user=Depends(require_admin)):
+    conn = get_connection()
+    try:
+        with conn.cursor() as cur:
+            ensure_table(cur)
+            cur.execute("""
+                SELECT r.request_id,u.name,u.email,r.category,r.subject,r.description,
+                       r.status,r.admin_response,r.created_at,r.updated_at
+                FROM support_requests r JOIN users u ON u.user_id=r.user_id
+                ORDER BY r.created_at DESC
+            """)
+            rows = cur.fetchall()
+        conn.commit()
+        return {"requests": [serialize(r) for r in rows]}
+    finally:
+        conn.close()
+
+@router.patch("/admin/requests/{request_id}")
+def update_request(request_id: int, data: dict = Body(...), user=Depends(require_admin)):
+    status = data.get("status")
+    response = str(data.get("admin_response", "")).strip()
+    if status not in STATUSES:
+        raise HTTPException(422, "Invalid status")
+    conn = get_connection()
+    try:
+        with conn.cursor() as cur:
+            ensure_table(cur)
+            cur.execute("""
+                UPDATE support_requests SET status=%s, admin_response=%s,
+                updated_at=CURRENT_TIMESTAMP WHERE request_id=%s
+                RETURNING request_id
+            """, (status, response or None, request_id))
+            if not cur.fetchone():
+                raise HTTPException(404, "Support request not found")
+        conn.commit()
+        return {"message": "Support request updated"}
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()

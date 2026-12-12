@@ -61,7 +61,7 @@
   </div>
 
   <div class="sidebar-bottom">
-    <div class="help-card">
+    <div class="help-card" role="button" tabindex="0" style="cursor:pointer;">
       <svg class="ic"><use href="#i-help"/></svg>
       <div><strong>Need help?</strong><span>Contact transport support</span></div>
     </div>
@@ -343,29 +343,58 @@
   </section>
 
   
+
+<section id="supportSection" class="page-section">
+  <div class="page-heading">
+    <div><span class="section-eyebrow">Transport Assistance</span>
+    <h2>Transport Help Center</h2>
+    <p>Submit an issue and track your support requests.</p></div>
+  </div>
+  <div class="dashboard-card" style="padding:22px;margin-bottom:20px">
+    <h3>How can we help you?</h3>
+    <form id="supportForm">
+      <label for="supportCategory">Category</label>
+      <select id="supportCategory" required style="display:block;width:100%;padding:12px;margin:8px 0 16px">
+        <option value="">Select issue category</option>
+        <option>Bus &amp; Route Issue</option>
+        <option>Live Tracking Issue</option>
+        <option>Driver &amp; Trip Issue</option>
+        <option>Timetable Issue</option>
+        <option>Account &amp; Login Issue</option>
+        <option>Other Transport Support</option>
+      </select>
+      <label for="supportSubject">Subject</label>
+      <input id="supportSubject" maxlength="200" required placeholder="Briefly describe the issue"
+        style="display:block;width:100%;padding:12px;margin:8px 0 16px">
+      <label for="supportDescription">Description</label>
+      <textarea id="supportDescription" maxlength="5000" required rows="5"
+        placeholder="Explain your issue..." style="display:block;width:100%;padding:12px;margin:8px 0 16px"></textarea>
+      <button class="btn" type="submit">Submit Support Request</button>
+      <p id="supportMessage" role="status"></p>
+    </form>
+  </div>
+  <div class="dashboard-card" style="padding:22px">
+    <h3>My Support Requests</h3>
+    <div id="mySupportRequests">Loading requests...</div>
+  </div>
+</section>
+
 </main>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="../JavaScript/api-config.js"></script>
 <script src="../JavaScript/student-dashboard.js"></script>
+<script src="../JavaScript/student-support.js"></script>
 
 <script>
 document.querySelectorAll('.help-card').forEach(card => {
-  card.style.cursor = 'pointer';
-  card.setAttribute('role', 'link');
-  card.setAttribute('tabindex', '0');
-
-  const openSupport = () => {
-    window.location.href = 'mailto:transport@university.edu?subject=University%20Transport%20Support';
+  const openHelp = () => {
+    window.openStudentSupport?.();
   };
-
-  card.addEventListener('click', openSupport);
-  card.addEventListener('keydown', event => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      openSupport();
-    }
+  card.addEventListener('click', openHelp);
+  card.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openHelp(); }
   });
 });
 </script>
