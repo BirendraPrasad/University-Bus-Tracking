@@ -354,5 +354,26 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="../JavaScript/api-config.js"></script>
 <script src="../JavaScript/common-dashboard.js"></script>
+
+<script>
+document.querySelectorAll('.help-card').forEach(card => {
+  card.style.cursor = 'pointer';
+  card.setAttribute('role', 'link');
+  card.setAttribute('tabindex', '0');
+
+  const openSupport = () => {
+    window.location.href = 'mailto:transport@university.edu?subject=University%20Transport%20Support';
+  };
+
+  card.addEventListener('click', openSupport);
+  card.addEventListener('keydown', event => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      openSupport();
+    }
+  });
+});
+</script>
+
 </body>
 </html>
