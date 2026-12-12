@@ -31,7 +31,8 @@ def serialize(row):
         "category": row[3], "subject": row[4], "description": row[5],
         "status": row[6], "admin_response": row[7],
         "created_at": row[8].isoformat() if row[8] else None,
-        "updated_at": row[9].isoformat() if row[9] else None
+        "updated_at": row[9].isoformat() if row[9] else None,
+        "display_number": row[10]
     }
 
 @router.post("/requests")
@@ -52,8 +53,26 @@ def create_request(data: dict = Body(...), user=Depends(get_current_user)):
                 VALUES (%s,%s,%s,%s) RETURNING request_id
             """, (user["user_id"], category, subject, description))
             request_id = cur.fetchone()[0]
+            cur.execute("""
+                SELECT display_number
+                FROM (
+                    SELECT request_id,
+                           ROW_NUMBER() OVER (
+                               PARTITION BY user_id
+                               ORDER BY created_at ASC, request_id ASC
+                           ) AS display_number
+                    FROM support_requests
+                    WHERE user_id=%s
+                ) numbered
+                WHERE request_id=%s
+            """, (user["user_id"], request_id))
+            display_number = cur.fetchone()[0]
         conn.commit()
-        return {"message": "Support request submitted", "request_id": request_id}
+        return {
+            "message": "Support request submitted",
+            "request_id": request_id,
+            "display_number": display_number
+        }
     except Exception:
         conn.rollback()
         raise
@@ -68,7 +87,8 @@ def my_requests(user=Depends(get_current_user)):
             ensure_table(cur)
             cur.execute("""
                 SELECT r.request_id,u.name,u.email,r.category,r.subject,r.description,
-                       r.status,r.admin_response,r.created_at,r.updated_at
+                       r.status,r.admin_response,r.created_at,r.updated_at,
+                       ROW_NUMBER() OVER (PARTITION BY r.user_id ORDER BY r.created_at ASC, r.request_id ASC)
                 FROM support_requests r JOIN users u ON u.user_id=r.user_id
                 WHERE r.user_id=%s ORDER BY r.created_at DESC
             """, (user["user_id"],))
@@ -86,7 +106,8 @@ def all_requests(user=Depends(require_admin)):
             ensure_table(cur)
             cur.execute("""
                 SELECT r.request_id,u.name,u.email,r.category,r.subject,r.description,
-                       r.status,r.admin_response,r.created_at,r.updated_at
+                       r.status,r.admin_response,r.created_at,r.updated_at,
+                       ROW_NUMBER() OVER (PARTITION BY r.user_id ORDER BY r.created_at ASC, r.request_id ASC)
                 FROM support_requests r JOIN users u ON u.user_id=r.user_id
                 ORDER BY r.created_at DESC
             """)

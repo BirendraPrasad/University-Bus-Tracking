@@ -21,7 +21,7 @@
       data.requests.forEach(r => {
         const card = document.createElement("section");
         card.style.cssText = "background:white;border:1px solid #ddd;border-radius:12px;padding:18px;margin:14px 0";
-        const h = document.createElement("h3"); h.textContent = "#" + r.request_id + " - " + r.subject;
+        const h = document.createElement("h3"); h.textContent = "#" + r.display_number + " - " + r.subject;
         const student = document.createElement("p"); student.textContent = "Student: " + r.student_name + " (" + r.student_email + ")";
         const category = document.createElement("p"); category.textContent = "Category: " + r.category;
         const desc = document.createElement("p"); desc.textContent = r.description;

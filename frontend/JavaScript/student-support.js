@@ -22,7 +22,7 @@
       data.requests.forEach(r => {
         const card = document.createElement("article");
         card.style.cssText = "border:1px solid #ddd;border-radius:10px;padding:14px;margin:12px 0";
-        const title = document.createElement("h4"); title.textContent = "#" + r.request_id + " - " + r.subject;
+        const title = document.createElement("h4"); title.textContent = "#" + r.display_number + " - " + r.subject;
         const detail = document.createElement("p"); detail.textContent = r.category + " | " + r.status;
         const desc = document.createElement("p"); desc.textContent = r.description;
         const reply = document.createElement("p"); reply.textContent = r.admin_response ? "Admin response: " + r.admin_response : "No admin response yet.";
@@ -45,7 +45,7 @@
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || "Submission failed");
-      message.textContent = "Request #" + data.request_id + " submitted successfully.";
+      message.textContent = "Request #" + data.display_number + " submitted successfully.";
       form.reset(); loadRequests();
     } catch (err) { message.textContent = err.message; }
   });
