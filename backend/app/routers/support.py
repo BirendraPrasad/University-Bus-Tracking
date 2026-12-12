@@ -1,7 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Body, Request
 from backend.app.dependencies import get_current_user, require_admin
 from backend.app.database.connection import get_connection
-from backend.app.services.security_audit import log_audit_event
 
 router = APIRouter(prefix="/support", tags=["Transport Support"])
 
@@ -57,19 +56,6 @@ def create_request(request: Request, data: dict = Body(...), user=Depends(get_cu
 
             cur.execute("SELECT name, email, role FROM users WHERE user_id=%s", (user["user_id"],))
             actor = cur.fetchone()
-
-            log_audit_event(
-                cur,
-                event_type="SUPPORT_REQUEST_CREATED",
-                description=f"Support request #{request_id} submitted: {subject}",
-                user_id=user["user_id"],
-                user_name=actor[0],
-                user_email=actor[1],
-                user_role=actor[2],
-                ip_address=request.client.host if request.client else None,
-                user_agent=request.headers.get("user-agent"),
-                details={"request_id": request_id, "category": category}
-            )
 
             cur.execute("""
                 INSERT INTO notifications (user_id, title, message, notification_type)
@@ -163,17 +149,6 @@ def update_request(request: Request, request_id: int, data: dict = Body(...), us
                 raise HTTPException(404, "Support request not found")
 
             target_user_id = updated[1]
-
-            log_audit_event(
-                cur,
-                event_type="SUPPORT_STATUS_UPDATED",
-                description=f"Support request #{request_id} status changed to {status}.",
-                user_id=user["user_id"],
-                user_role=user["role"],
-                ip_address=request.client.host if request.client else None,
-                user_agent=request.headers.get("user-agent"),
-                details={"request_id": request_id, "target_user_id": target_user_id, "new_status": status}
-            )
 
             cur.execute("""
                 INSERT INTO notifications (user_id, title, message, notification_type)

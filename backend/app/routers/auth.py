@@ -29,6 +29,42 @@ router = APIRouter(
 )
 
 
+def record_login_audit(
+    event_type,
+    description,
+    request,
+    db_user=None,
+    email=None
+):
+    audit_conn = None
+
+    try:
+        audit_conn = get_connection()
+
+        with audit_conn.cursor() as audit_cursor:
+            log_audit_event(
+                cursor=audit_cursor,
+                event_type=event_type,
+                description=description,
+                user_id=db_user[0] if db_user else None,
+                user_name=db_user[1] if db_user else None,
+                user_email=db_user[2] if db_user else email,
+                user_role=db_user[4] if db_user else None,
+                ip_address=request.client.host if request.client else None,
+                user_agent=request.headers.get("user-agent"),
+                details={}
+            )
+
+        audit_conn.commit()
+
+    except Exception as exc:
+        print("Login audit logging failed:", str(exc))
+
+    finally:
+        if audit_conn:
+            audit_conn.close()
+
+
 # ============================================
 # PASSWORD VALIDATION
 # ============================================
@@ -108,7 +144,7 @@ def send_otp_safely(email: str, otp: str, purpose: str):
 # ============================================
 
 @router.post("/login")
-def login(user: UserLogin):
+def login(user: UserLogin, request: Request):
     conn = get_connection()
 
     try:
@@ -124,12 +160,26 @@ def login(user: UserLogin):
             db_user = cursor.fetchone()
 
             if not db_user:
+                record_login_audit(
+                    "LOGIN_FAILED",
+                    "Login attempt failed or was blocked",
+                    request,
+                    db_user=db_user,
+                    email=user.email
+                )
                 raise HTTPException(
                     status_code=401,
                     detail="Invalid email or password"
                 )
 
             if not verify_password(user.password, db_user[3]):
+                record_login_audit(
+                    "LOGIN_FAILED",
+                    "Login attempt failed or was blocked",
+                    request,
+                    db_user=db_user,
+                    email=user.email
+                )
                 raise HTTPException(
                     status_code=401,
                     detail="Invalid email or password"
@@ -137,6 +187,13 @@ def login(user: UserLogin):
 
             # Email verification check
             if not db_user[6]:
+                record_login_audit(
+                    "LOGIN_FAILED",
+                    "Login attempt failed or was blocked",
+                    request,
+                    db_user=db_user,
+                    email=user.email
+                )
                 raise HTTPException(
                     status_code=403,
                     detail="Please verify your email before login"
@@ -156,12 +213,26 @@ def login(user: UserLogin):
                 if driver_request:
 
                     if driver_request[0] == "PENDING":
+                        record_login_audit(
+                            "LOGIN_FAILED",
+                            "Login attempt failed or was blocked",
+                            request,
+                            db_user=db_user,
+                            email=user.email
+                        )
                         raise HTTPException(
                             status_code=403,
                             detail="Your driver account is waiting for admin approval"
                         )
 
                     if driver_request[0] == "REJECTED":
+                        record_login_audit(
+                            "LOGIN_FAILED",
+                            "Login attempt failed or was blocked",
+                            request,
+                            db_user=db_user,
+                            email=user.email
+                        )
                         raise HTTPException(
                             status_code=403,
                             detail="Your driver registration has been rejected"
@@ -178,6 +249,13 @@ def login(user: UserLogin):
                     existing_driver = cursor.fetchone()
 
                     if not existing_driver:
+                        record_login_audit(
+                            "LOGIN_FAILED",
+                            "Login attempt failed or was blocked",
+                            request,
+                            db_user=db_user,
+                            email=user.email
+                        )
                         raise HTTPException(
                             status_code=403,
                             detail="Driver registration request not found"
@@ -187,6 +265,13 @@ def login(user: UserLogin):
             if db_user[4] == "DRIVER":
 
                 if user.route_id is None:
+                    record_login_audit(
+                        "LOGIN_FAILED",
+                        "Login attempt failed or was blocked",
+                        request,
+                        db_user=db_user,
+                        email=user.email
+                    )
                     raise HTTPException(
                         status_code=400,
                         detail="Route ID is required for driver login"
@@ -204,12 +289,26 @@ def login(user: UserLogin):
                 assigned_route = cursor.fetchone()
 
                 if not assigned_route:
+                    record_login_audit(
+                        "LOGIN_FAILED",
+                        "Login attempt failed or was blocked",
+                        request,
+                        db_user=db_user,
+                        email=user.email
+                    )
                     raise HTTPException(
                         status_code=403,
                         detail="Invalid Route ID or route is not assigned to this driver"
                     )
 
             if not db_user[5]:
+                record_login_audit(
+                    "LOGIN_FAILED",
+                    "Login attempt failed or was blocked",
+                    request,
+                    db_user=db_user,
+                    email=user.email
+                )
                 raise HTTPException(
                     status_code=403,
                     detail="User account is inactive"
@@ -221,6 +320,13 @@ def login(user: UserLogin):
             )
 
 
+
+            record_login_audit(
+                "LOGIN_SUCCESS",
+                "User logged in successfully",
+                request,
+                db_user=db_user
+            )
 
             conn.commit()
 
