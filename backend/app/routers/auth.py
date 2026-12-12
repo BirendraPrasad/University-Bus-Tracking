@@ -2,9 +2,10 @@
 import re
 from datetime import timedelta
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 
 from backend.app.database.connection import get_connection
+from backend.app.services.security_audit import log_audit_event
 from backend.app.schemas.user import (
     UserLogin,
     RegisterRequest,
@@ -219,22 +220,7 @@ def login(user: UserLogin):
                 role=db_user[4]
             )
 
-            # Notify all Admin accounts about successful login
-            cursor.execute("""
-                INSERT INTO notifications
-                    (user_id, title, message, notification_type)
-                SELECT
-                    user_id,
-                    %s,
-                    %s,
-                    %s
-                FROM users
-                WHERE role = 'ADMIN'
-            """, (
-                "User Login",
-                f"{db_user[1]} ({db_user[4]}) successfully logged in.",
-                "LOGIN"
-            ))
+
 
             conn.commit()
 
@@ -261,7 +247,7 @@ def login(user: UserLogin):
 # ============================================
 
 @router.post("/register")
-def register(user: RegisterRequest):
+def register(user: RegisterRequest, request: Request):
 
     # Admin and Driver accounts cannot be created publicly.
     # They must be created through authorized admin processes.
@@ -424,6 +410,29 @@ def register(user: RegisterRequest):
                     f"{user.name} has submitted a driver registration request.",
                     "DRIVER_REQUEST"
                 ))
+
+            # Registration audit event
+            log_audit_event(
+                cursor,
+                event_type="USER_REGISTERED",
+                description=f"{user.role} account registered.",
+                user_id=user_id,
+                user_name=created_user[1],
+                user_email=created_user[2],
+                user_role=created_user[3],
+                ip_address=request.client.host if request.client else None,
+                user_agent=request.headers.get("user-agent"),
+            )
+
+            # Notify Admin accounts
+            cursor.execute("""
+                INSERT INTO notifications (user_id, title, message, notification_type)
+                SELECT user_id, %s, %s, %s FROM users WHERE role = 'ADMIN'
+            """, (
+                "New User Registration",
+                f"{user.name} registered as {user.role}.",
+                "USER_REGISTERED"
+            ))
 
             # Create registration OTP
             otp = generate_email_otp()

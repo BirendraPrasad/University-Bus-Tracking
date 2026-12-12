@@ -15,8 +15,10 @@
   <script src="../JavaScript/admin-dashboard.js" defer></script>
   <script src="../JavaScript/admin-shell.js" defer></script>
   <script src="../JavaScript/admin-support.js" defer></script>
+<script src="../JavaScript/security-audit.js" defer></script>
 
 <script type="module" src="../JavaScript/superset-analytics.js"></script>
+  <link rel="stylesheet" href="../CSS/security-audit.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -29,6 +31,9 @@
         </div>
       </div>
       <nav class="sidebar__nav" aria-label="Admin sections"><p class="nav-group-label" id="ng-operations">Operations</p><a class="nav-link" href="#overview" data-view="overview"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Overview</span></a><a class="nav-link" href="#live-map" data-view="live-map"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span>Live Map</span></a><p class="nav-group-label" id="ng-fleet">Fleet</p><a class="nav-link" href="#buses" data-view="buses"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="3" width="16" height="15" rx="2"/><path d="M4 11h16M8 21v-3M16 21v-3"/><circle cx="8" cy="15" r=".6"/><circle cx="16" cy="15" r=".6"/></svg><span>Buses</span></a><a class="nav-link" href="#drivers" data-view="drivers"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>Drivers</span></a><a class="nav-link" href="#routes" data-view="routes"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h6a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h6"/></svg><span>Routes &amp; Stops</span></a><a class="nav-link" href="#schedules" data-view="schedules"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Schedules</span></a><a class="nav-link" href="#trips" data-view="trips"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Trips</span></a><p class="nav-group-label" id="ng-people">People</p><a class="nav-link" href="#users" data-view="users"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>All Users</span></a><a class="nav-link" href="#students" data-view="students"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5"/></svg><span>Students</span></a><a class="nav-link" href="#faculty" data-view="faculty"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2.5.6 4 2.3 4 5"/></svg><span>Faculty</span></a><a class="nav-link" href="#support" data-view="support"><span aria-hidden="true">🎧</span><span>Support Management</span></a>
+<a class="nav-link" href="#security-audit" data-view="security-audit">
+  <span aria-hidden="true">🛡️</span><span>Security Audit Logs</span>
+</a>
 <p class="nav-group-label" id="ng-data">Data</p><a class="nav-link" href="#import" data-view="import"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><span>Bulk Import</span></a>
 <a class="nav-link" href="#superset" data-view="superset">
   <span aria-hidden="true">📊</span><span>Superset Analytics</span>
@@ -498,6 +503,72 @@
   </p>
   <div id="superset-dashboard"
        style="width:100%; min-height:700px; background:#fff; border-radius:12px; overflow:hidden;">
+  </div>
+</section>
+
+<section class="view" id="view-security-audit"
+ data-title="Security Audit Logs"
+ data-desc="Monitor user activities, account events and security alerts." hidden>
+  <div class="page-head">
+    <div>
+      <h2>Security Audit Logs</h2>
+      <p>Track user activities, registration events and security events.</p>
+    </div>
+    <button class="btn" id="auditRefresh" type="button">Refresh Logs</button>
+  </div>
+
+  <div class="audit-cards" id="auditSummary">
+    <article class="audit-card"><span>Total Users</span><strong id="auditUsers">—</strong></article>
+    <article class="audit-card"><span>New Registrations (24h)</span><strong id="auditRegistrations">—</strong></article>
+    <article class="audit-card"><span>Total Activities</span><strong id="auditActivities">—</strong></article>
+    <article class="audit-card"><span>Security Alerts (30d)</span><strong id="auditAlerts">—</strong></article>
+  </div>
+
+  <div class="audit-panel">
+    <h3>Activity History</h3>
+    <div class="audit-filters">
+      <input class="input" id="auditSearch" type="search" placeholder="Search name, email, IP or activity">
+      <select class="input" id="auditRole">
+        <option value="">All roles</option>
+        <option value="STUDENT">Student</option>
+        <option value="FACULTY">Faculty</option>
+        <option value="DRIVER">Driver</option>
+        <option value="ADMIN">Admin</option>
+      </select>
+      <select class="input" id="auditEvent">
+        <option value="">All events</option>
+        <option value="USER_REGISTERED">User Registered</option>
+        <option value="SUPPORT_REQUEST_CREATED">Support Request</option>
+        <option value="SUPPORT_STATUS_UPDATED">Support Updated</option>
+        <option value="LOGIN_FAILED">Failed Login</option>
+        <option value="SUSPICIOUS_ACTIVITY">Suspicious Activity</option>
+      </select>
+      <input class="input" id="auditFrom" type="date" aria-label="From date">
+      <input class="input" id="auditTo" type="date" aria-label="To date">
+      <button class="btn" id="auditFilter" type="button">Apply Filters</button>
+    </div>
+    <p id="auditStatus" class="muted" role="status">Loading audit logs...</p>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr>
+          <th>User</th><th>Role</th><th>Activity</th>
+          <th>Date &amp; Time</th><th>IP Address</th><th>Details</th>
+        </tr></thead>
+        <tbody id="auditRows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="audit-panel" id="auditUserDetails" hidden>
+    <h3>User Security Details</h3>
+    <div id="auditUserInfo"></div>
+    <h4>Activity History</h4>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Event</th><th>Description</th><th>IP Address</th><th>Date &amp; Time</th></tr></thead>
+        <tbody id="auditUserEvents"></tbody>
+      </table>
+    </div>
   </div>
 </section>
 </main>
