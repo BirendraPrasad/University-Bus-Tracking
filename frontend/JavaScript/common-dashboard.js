@@ -2666,15 +2666,36 @@ function renderJourneyTimeline(route, targetId) {
   };
 
   const distanceFromCurrentKm = distanceToStopKm(currentRow);
-  const distanceToNextKm = distanceToStopKm(nextRow);
+
+  // Prefer stop coordinates, but use the backend's live distance
+  // when the next stop has no GPS coordinates.
+  const coordinateDistanceToNextKm = distanceToStopKm(nextRow);
+  const backendDistanceMeters = route.distance_to_next_stop_m;
+  const backendDistanceToNextKm =
+    backendDistanceMeters !== null &&
+    backendDistanceMeters !== undefined &&
+    Number.isFinite(Number(backendDistanceMeters)) &&
+    Number(backendDistanceMeters) > 0
+      ? Number(backendDistanceMeters) / 1000
+      : null;
+
+  const distanceToNextKm =
+    coordinateDistanceToNextKm ?? backendDistanceToNextKm;
 
   const gpsOnline = route.gpsOnline === true ||
     route.gps_available === true;
 
   const busBetweenStops = gpsOnline && gpsValid &&
     currentIndex >= 0 && nextIndex > currentIndex &&
-    distanceFromCurrentKm !== null && distanceFromCurrentKm > 0.2 &&
-    distanceToNextKm !== null && distanceToNextKm > 0.2;
+    (
+      (distanceFromCurrentKm !== null && distanceFromCurrentKm > 0.2) ||
+      (
+        distanceFromCurrentKm === null &&
+        distanceToNextKm !== null &&
+        distanceToNextKm > 0.2
+      )
+    ) &&
+    (distanceToNextKm === null || distanceToNextKm > 0.2);
 
   const gpsCoordinates = gpsValid
     ? `${gpsLat.toFixed(5)}, ${gpsLon.toFixed(5)}`
@@ -2702,6 +2723,9 @@ function renderJourneyTimeline(route, targetId) {
     if (["completed", "complete", "arrived", "reached"].includes(explicit)) {
       status = "completed";
       statusLabel = "Completed";
+    } else if (gpsOnline && currentIndex >= 0 && index < currentIndex) {
+      status = "completed";
+      statusLabel = "Passed";
     } else if (index === currentIndex && busBetweenStops) {
       status = "completed";
       statusLabel = "Passed";
@@ -2808,7 +2832,9 @@ function renderJourneyTimeline(route, targetId) {
         ? `
           <article class="rail-live-position">
             <div class="rail-live-distance">
-              <strong>${distanceFromCurrentKm.toFixed(2)} km</strong>
+              <strong>${distanceFromCurrentKm !== null
+                ? `${distanceFromCurrentKm.toFixed(2)} km`
+                : "—"}</strong>
               <small>FROM LAST STOP</small>
             </div>
             <div class="rail-live-track">
@@ -2825,7 +2851,9 @@ function renderJourneyTimeline(route, targetId) {
                 ${esc(nextDisplay || "next stop")}
               </div>
               <div class="rail-live-next-distance">
-                ${distanceToNextKm.toFixed(2)} km to next stop
+                ${distanceToNextKm !== null
+                  ? `${distanceToNextKm.toFixed(2)} km`
+                  : "Distance unavailable"} to next stop
               </div>
             </div>
           </article>`
