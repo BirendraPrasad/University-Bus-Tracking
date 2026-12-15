@@ -1050,22 +1050,25 @@ function updateBusLocation(
           : "Bus location";
 
 
-      if (!state.markers[key]) {
+      const busIcon = L.divIcon({
+        className: "live-bus-marker",
+        html: `<div style="width:44px;height:44px;border:3px solid #ffffff;border-radius:50%;background:#ffffff;display:flex;align-items:center;justify-content:center;font-size:27px;box-shadow:0 3px 12px rgba(15,23,42,0.35);">🚌</div>`,
+        iconSize: [48, 48],
+        iconAnchor: [24, 24],
+        popupAnchor: [0, -24]
+      });
 
-        state.markers[key] =
-          L.marker([
-            latitude,
-            longitude
-          ]).addTo(map);
+      if (!state.markers[key]) {
+        state.markers[key] = L.marker(
+          [latitude, longitude],
+          { icon: busIcon, title: label, zIndexOffset: 1000 }
+        ).addTo(map);
+      } else {
+        state.markers[key].setLatLng([latitude, longitude]);
+        state.markers[key].setIcon(busIcon);
       }
 
-
-      state.markers[key]
-        .setLatLng([
-          latitude,
-          longitude
-        ])
-        .bindPopup(label);
+      state.markers[key].bindPopup(label);
 
 
       map.panTo([
@@ -1424,11 +1427,28 @@ function renderFacultyFleet() {
         <div>Updated: ${facultyGpsAge(bus.recorded_at)}</div>
       </div>`;
 
+    const busIcon = L.divIcon({
+      className: "live-bus-marker",
+      html: `<div style="width:44px;height:44px;border:3px solid #ffffff;border-radius:50%;background:#ffffff;display:flex;align-items:center;justify-content:center;font-size:27px;box-shadow:0 3px 12px rgba(15,23,42,0.35);">🚌</div>`,
+      iconSize: [48, 48],
+      iconAnchor: [24, 24],
+      popupAnchor: [0, -24]
+    });
+
     if (!state.facultyMarkers[key]) {
-      state.facultyMarkers[key] = L.marker([lat, lng]).addTo(map);
+      state.facultyMarkers[key] = L.marker(
+        [lat, lng],
+        {
+          icon: busIcon,
+          title: bus.bus_number || "University Bus",
+          zIndexOffset: 1000
+        }
+      ).addTo(map);
     } else {
       state.facultyMarkers[key].setLatLng([lat, lng]);
+      state.facultyMarkers[key].setIcon(busIcon);
     }
+
     state.facultyMarkers[key].bindPopup(popup);
   });
 
