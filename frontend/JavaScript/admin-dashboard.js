@@ -3415,6 +3415,24 @@ $("imp-template").addEventListener("click", bulkDownloadTemplate);
 $("imp-preview").addEventListener("click", bulkPreview);
 $("imp-confirm").addEventListener("click", bulkConfirm);
 
+var bulkStopsShortcut = $("bulkImportStopsBtn");
+
+if (bulkStopsShortcut) {
+  bulkStopsShortcut.addEventListener("click", function () {
+    var importType = $("imp-type");
+
+    if (!importType) {
+      toast("Bulk Import page is unavailable.", "error");
+      return;
+    }
+
+    importType.value = "stops";
+    importType.dispatchEvent(new Event("change", { bubbles: true }));
+
+    location.hash = "#import";
+  });
+}
+
 $("imp-type").addEventListener("change", function () {
   bulkImportFile = null;
   bulkImportKind = "";
