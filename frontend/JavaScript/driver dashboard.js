@@ -642,14 +642,31 @@ function renderMap(key) {
   if (labelId) setText(labelId, t ? `${dash(t.route.route_code)} · ${dash(t.route.start_point)} → ${dash(t.route.end_point)}` : "");
   setText(noteId, !t ? "No trip selected, so there is no route to show."
     : !stops.length ? "Stops for this trip are not available."
-    : state.gps.status === "active" ? "Your device position is shown in red. The dashed line joins stops in order; it is not the road path."
+    : state.gps.status === "active" ? "Your live bus position is shown with the bus icon. The dashed line joins stops in order; it is not the road path."
     : ll ? "Green marker: last bus position stored by the backend. The dashed line joins stops in order; it is not the road path."
     : "GPS not started. No bus position available yet. The dashed line joins stops in order; it is not the road path.");
 }
 function placeDeviceMarker(m) {
   const p = [state.gps.lat, state.gps.lng];
-  if (!m.me) m.me = L.circleMarker(p, { radius: 8, color: "#b91c1c", fillColor: "#ef4444", fillOpacity: 0.9 }).bindPopup("Your device position").addTo(m.layer);
-  else m.me.setLatLng(p);
+
+  const busIcon = L.divIcon({
+    className: "driver-live-bus-icon",
+    html: `<div style="width:44px;height:44px;border:3px solid #ffffff;border-radius:50%;background:#ffffff;display:flex;align-items:center;justify-content:center;font-size:27px;box-shadow:0 3px 12px rgba(15,23,42,0.35);">🚌</div>`,
+    iconSize: [48, 48],
+    iconAnchor: [24, 24],
+    popupAnchor: [0, -24]
+  });
+
+  if (!m.me) {
+    m.me = L.marker(p, {
+      icon: busIcon,
+      title: "Live bus location",
+      zIndexOffset: 1000
+    }).bindPopup("Live bus location").addTo(m.layer);
+  } else {
+    m.me.setLatLng(p);
+    m.me.setIcon(busIcon);
+  }
 }
 function updateDeviceMarkers() { Object.values(state.maps).forEach(placeDeviceMarker); }
 
