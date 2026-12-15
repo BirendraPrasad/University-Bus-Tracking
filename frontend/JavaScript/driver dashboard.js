@@ -775,7 +775,9 @@ async function sendLocation(c, timestamp) {
       renderAll();
     }
   } catch (e) {
-    setMsg("gpsNote", e.message || "Could not send GPS location.", "error");
+    // Retry on the next GPS sample after a temporary network/API failure.
+    g.lastSent = 0;
+    setMsg("gpsNote", e.message || "Could not send GPS location. Retrying...", "error");
   } finally {
     g.sending = false;
   }
@@ -831,6 +833,29 @@ function bindEvents() {
   $("startGpsBtn").addEventListener("click", startGps); $("stopGpsBtn").addEventListener("click", () => stopGps(false));
   window.addEventListener("resize", () => { if (window.innerWidth > 900) closeDrawer(); Object.values(state.maps).forEach((m) => m.map.invalidateSize()); });
   window.addEventListener("pagehide", () => stopGps(true, true));
+
+  // Resume GPS when a page is restored from the browser back-forward cache.
+  window.addEventListener("pageshow", () => {
+    if (
+      localStorage.getItem(gpsResumeStorageKey()) === "true" &&
+      state.profile?.bus &&
+      state.gps.watchId === null
+    ) {
+      startGps();
+    }
+  });
+
+  // Resume GPS when the driver returns to this dashboard.
+  document.addEventListener("visibilitychange", () => {
+    if (
+      document.visibilityState === "visible" &&
+      localStorage.getItem(gpsResumeStorageKey()) === "true" &&
+      state.profile?.bus &&
+      state.gps.watchId === null
+    ) {
+      startGps();
+    }
+  });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
   document.addEventListener("error", (e) => { // missing bus photo -> show text fallback instead of a broken image
     const img = e.target;
