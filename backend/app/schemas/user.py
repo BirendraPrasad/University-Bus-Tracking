@@ -57,8 +57,8 @@ class RouteCreate(BaseModel):
 class StopCreate(BaseModel):
     route_id: int
     stop_name: str
-    latitude: float
-    longitude: float
+    latitude: float | None = None
+    longitude: float | None = None
     stop_order: int
     pickup_time: str | None = None
     drop_time: str | None = None

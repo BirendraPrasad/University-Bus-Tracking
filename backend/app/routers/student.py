@@ -587,8 +587,8 @@ def get_all_route_stops(
                     "stop_id": stop[0],
                     "route_id": stop[1],
                     "stop_name": stop[2],
-                    "latitude": float(stop[3]),
-                    "longitude": float(stop[4]),
+                    "latitude": float(stop[3]) if stop[3] is not None else None,
+                    "longitude": float(stop[4]) if stop[4] is not None else None,
                     "stop_order": stop[5],
                     "pickup_time": str(stop[6]) if stop[6] is not None else None,
                     "drop_time": str(stop[7]) if stop[7] is not None else None
@@ -675,8 +675,8 @@ def get_my_route_stops(
                     "stop_id": stop[0],
                     "route_id": stop[1],
                     "stop_name": stop[2],
-                    "latitude": float(stop[3]),
-                    "longitude": float(stop[4]),
+                    "latitude": float(stop[3]) if stop[3] is not None else None,
+                    "longitude": float(stop[4]) if stop[4] is not None else None,
                     "stop_order": stop[5],
                     "pickup_time": str(stop[6]) if stop[6] is not None else None,
                     "drop_time": str(stop[7]) if stop[7] is not None else None

@@ -50,8 +50,7 @@ async def read_csv(file):
 
 def validate_row(kind, row, cursor):
     required = [f for f in FIELDS[kind]
-                if f not in ("route_id", "pickup_time", "drop_time", "department",
-                             "phone", "description", "start_point", "end_point")]
+                if f not in ("route_id", "latitude", "longitude", "pickup_time", "drop_time", "department", "phone", "description", "start_point", "end_point")]
     missing = [f for f in required if not clean(row.get(f))]
     if missing:
         return "Missing: " + ", ".join(missing)
@@ -118,22 +117,36 @@ def validate_row(kind, row, cursor):
                 return "Route code already exists."
 
         elif kind == "stops":
+            if not clean(row.get("route_id")):
+                return "Missing route_id."
             route_id = int(row["route_id"])
-            lat, lon, order = float(row["latitude"]), float(row["longitude"]), int(row["stop_order"])
-            if not -90 <= lat <= 90 or not -180 <= lon <= 180:
-                return "Invalid latitude or longitude."
+            order = int(row["stop_order"])
+            lat_text = clean(row.get("latitude"))
+            lon_text = clean(row.get("longitude"))
+
+            if bool(lat_text) != bool(lon_text):
+                return "Provide both coordinates or leave both blank."
+
+            lat = float(lat_text) if lat_text else None
+            lon = float(lon_text) if lon_text else None
+
+            if lat is not None:
+                if not -90 <= lat <= 90 or not -180 <= lon <= 180:
+                    return "Invalid latitude or longitude."
+                if lat == 0 and lon == 0:
+                    return "Coordinates 0,0 are not accepted."
+
             if order < 1:
                 return "stop_order must be at least 1."
-            cursor.execute("SELECT 1 FROM routes WHERE route_id=%s", (route_id,))
+
+            cursor.execute(
+                "SELECT 1 FROM routes WHERE route_id=%s",
+                (route_id,)
+            )
             if not cursor.fetchone():
                 return "Route does not exist."
-            cursor.execute(
-                "SELECT 1 FROM stops WHERE route_id=%s AND stop_order=%s",
-                (route_id, order)
-            )
-            if cursor.fetchone():
-                return "Stop order already exists for this route."
 
+            # Existing route/order is updated by the UPSERT below.
     except (ValueError, TypeError):
         return "Invalid number or field format."
 
@@ -187,13 +200,49 @@ def insert_row(kind, row, cursor):
               row.get("start_point") or None, row.get("end_point") or None))
 
     elif kind == "stops":
-        cursor.execute("""
-            INSERT INTO stops (route_id,stop_name,latitude,longitude,stop_order,pickup_time,drop_time)
-            VALUES (%s,%s,%s,%s,%s,%s,%s)
-        """, (int(row["route_id"]), row["stop_name"], float(row["latitude"]),
-              float(row["longitude"]), int(row["stop_order"]),
-              row.get("pickup_time") or None, row.get("drop_time") or None))
+        lat_text = clean(row.get("latitude"))
+        lon_text = clean(row.get("longitude"))
+        latitude = float(lat_text) if lat_text else None
+        longitude = float(lon_text) if lon_text else None
 
+        cursor.execute("""
+            INSERT INTO stops
+                (route_id, stop_name, latitude, longitude, stop_order,
+                 pickup_time, drop_time)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            ON CONFLICT (route_id, stop_order) DO UPDATE SET
+                stop_name = EXCLUDED.stop_name,
+                latitude = CASE
+                    WHEN EXCLUDED.latitude IS NOT NULL
+                        THEN EXCLUDED.latitude
+                    WHEN LOWER(BTRIM(stops.stop_name)) =
+                         LOWER(BTRIM(EXCLUDED.stop_name))
+                         AND stops.latitude <> 0
+                         AND stops.longitude <> 0
+                        THEN stops.latitude
+                    ELSE NULL
+                END,
+                longitude = CASE
+                    WHEN EXCLUDED.longitude IS NOT NULL
+                        THEN EXCLUDED.longitude
+                    WHEN LOWER(BTRIM(stops.stop_name)) =
+                         LOWER(BTRIM(EXCLUDED.stop_name))
+                         AND stops.latitude <> 0
+                         AND stops.longitude <> 0
+                        THEN stops.longitude
+                    ELSE NULL
+                END,
+                pickup_time = EXCLUDED.pickup_time,
+                drop_time = EXCLUDED.drop_time
+        """, (
+            int(row["route_id"]),
+            row["stop_name"],
+            latitude,
+            longitude,
+            int(row["stop_order"]),
+            row.get("pickup_time") or None,
+            row.get("drop_time") or None
+        ))
 
 @router.post("/bulk-import/{kind}")
 async def bulk_import(
