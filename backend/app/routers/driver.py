@@ -400,7 +400,10 @@ def start_trip(trip_id: int, current_user: dict = Depends(require_driver)):
             if cur.fetchone():
                 raise HTTPException(status_code=409, detail="You already have an active trip")
             cur.execute("""
-                UPDATE trips SET status = 'ACTIVE', start_time = CURRENT_TIMESTAMP
+                UPDATE trips
+                SET status = 'ACTIVE',
+                    trip_date = (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata')::date,
+                    start_time = CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata'
                 WHERE trip_id = %s RETURNING trip_id, status, start_time
             """, (trip_id,))
             r = cur.fetchone()
@@ -788,7 +791,7 @@ def _process_geofence_location(bus_id: int, loc: LocationIn, source: str, expect
                       AND route_id = %s
                       AND source = %s
                       AND status = 'SCHEDULED'
-                      AND trip_date <= CURRENT_DATE
+                      AND trip_date <= (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata')::date
                     ORDER BY trip_date ASC, trip_id ASC
                     LIMIT 1
                     FOR UPDATE
@@ -800,7 +803,8 @@ def _process_geofence_location(bus_id: int, loc: LocationIn, source: str, expect
                     cur.execute("""
                         UPDATE trips
                         SET status = 'ACTIVE',
-                            start_time = CURRENT_TIMESTAMP,
+                            trip_date = (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata')::date,
+                            start_time = CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata',
                             end_time = NULL
                         WHERE trip_id = %s AND status = 'SCHEDULED'
                         RETURNING trip_id
@@ -813,7 +817,12 @@ def _process_geofence_location(bus_id: int, loc: LocationIn, source: str, expect
                     cur.execute("""
                         INSERT INTO trips
                         (bus_id, route_id, driver_id, trip_date, start_time, status, source)
-                        VALUES (%s, %s, %s, CURRENT_DATE, CURRENT_TIMESTAMP, 'ACTIVE', %s)
+                        VALUES (
+                            %s, %s, %s,
+                            (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata')::date,
+                            CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata',
+                            'ACTIVE', %s
+                        )
                         RETURNING trip_id
                     """, (bus_id, route_id, driver_id, source))
                     trip_id = cur.fetchone()[0]
