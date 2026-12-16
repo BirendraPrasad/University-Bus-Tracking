@@ -600,14 +600,33 @@ function ensureMap(key) {
   return state.maps[key];
 }
 function renderMaps() { Object.keys(MAP_TARGETS).forEach(renderMap); }
+
+function validMapPoint(latValue, lngValue) {
+  if (
+    latValue === null || latValue === undefined || String(latValue).trim() === "" ||
+    lngValue === null || lngValue === undefined || String(lngValue).trim() === ""
+  ) return null;
+
+  const lat = Number(latValue);
+  const lng = Number(lngValue);
+
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) ||
+      lat < -90 || lat > 90 || lng < -180 || lng > 180 ||
+      (lat === 0 && lng === 0)) return null;
+
+  return [lat, lng];
+}
+
 function renderMap(key) {
   const m = ensureMap(key); if (!m) return;
   m.layer.clearLayers(); m.me = null;
   const t = currentTrip(), pts = [], stops = (t && t.stops) || [];
   stops.forEach((s) => {
-    const lat = Number(s.latitude), lng = Number(s.longitude); if (!isFinite(lat) || !isFinite(lng)) return;
-    pts.push([lat, lng]);
-    L.marker([lat, lng], { icon: L.divIcon({ className: "", html: `<div class="num-pin">${esc(s.stop_order)}</div>`, iconSize: [26, 26] }) }).bindPopup(esc(s.stop_name)).addTo(m.layer);
+    const point = validMapPoint(s.latitude, s.longitude);
+    if (!point) return;
+
+    pts.push(point);
+    L.marker(point, { icon: L.divIcon({ className: "", html: `<div class="num-pin">${esc(s.stop_order)}</div>`, iconSize: [26, 26] }) }).bindPopup(esc(s.stop_name)).addTo(m.layer);
   });
   if (pts.length > 1) {
     const routeLine = L.polyline(pts, {
@@ -632,11 +651,17 @@ function renderMap(key) {
       .catch(err => console.warn("Driver road routing:", err));
   }
   const ll = t && t.last_location;
-  if (ll && isFinite(Number(ll.latitude)) && isFinite(Number(ll.longitude))) {
-    const p = [Number(ll.latitude), Number(ll.longitude)]; pts.push(p);
-    L.circleMarker(p, { radius: 9, color: "#15803d", fillColor: "#22c55e", fillOpacity: 0.9 }).bindPopup(`Last stored bus position<br>${esc(fmtDT(ll.recorded_at))}`).addTo(m.layer);
+  const lastPoint = ll ? validMapPoint(ll.latitude, ll.longitude) : null;
+  if (lastPoint) {
+    pts.push(lastPoint);
+    L.circleMarker(lastPoint, { radius: 9, color: "#15803d", fillColor: "#22c55e", fillOpacity: 0.9 }).bindPopup(`Last stored bus position<br>${esc(fmtDT(ll.recorded_at))}`).addTo(m.layer);
   }
-  if (state.gps.lat !== null) { pts.push([state.gps.lat, state.gps.lng]); placeDeviceMarker(m); }
+
+  const gpsPoint = validMapPoint(state.gps.lat, state.gps.lng);
+  if (gpsPoint) {
+    pts.push(gpsPoint);
+    placeDeviceMarker(m);
+  }
   if (pts.length) m.map.fitBounds(pts, { padding: [30, 30], maxZoom: 16 });
   const [, noteId, labelId] = MAP_TARGETS[key];
   if (labelId) setText(labelId, t ? `${dash(t.route.route_code)} · ${dash(t.route.start_point)} → ${dash(t.route.end_point)}` : "");
