@@ -727,6 +727,34 @@ async function tripAction(kind) {
 }
 
 /* ---------- GPS (browser Geolocation API -> FastAPI -> Kafka -> PostgreSQL) ---------- */
+function ensureGpsPolling() {
+  if (gpsPollTimer !== null) return;
+
+  gpsPollTimer = setInterval(() => {
+    if (state.gps.watchId === null) return;
+
+    navigator.geolocation.getCurrentPosition(
+      onGpsSuccess,
+      onGpsError,
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
+    );
+  }, GPS_SEND_INTERVAL_MS);
+}
+
+function ensureGpsSharing() {
+  if (
+    localStorage.getItem(gpsResumeStorageKey()) !== "true" ||
+    !state.profile?.bus
+  ) return;
+
+  if (state.gps.watchId === null) {
+    startGps();
+    return;
+  }
+
+  ensureGpsPolling();
+}
+
 function startGps() {
   if (!state.profile?.bus) { setMsg("gpsNote", "No bus is assigned to your driver account.", "error"); return; }
   if (!("geolocation" in navigator)) { state.gps.status = "error"; setMsg("gpsNote", "This device or browser does not support GPS.", "error"); renderGps(); return; }
@@ -737,16 +765,8 @@ function startGps() {
   state.gps.status = "requesting"; state.gps.tripId = null; renderGps();
   state.gps.watchId = navigator.geolocation.watchPosition(onGpsSuccess, onGpsError, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
 
-  // Request a fresh GPS reading every 5 seconds, even when the bus is stationary.
-  if (gpsPollTimer !== null) clearInterval(gpsPollTimer);
-  gpsPollTimer = setInterval(() => {
-    if (state.gps.watchId === null) return;
-    navigator.geolocation.getCurrentPosition(
-      onGpsSuccess,
-      onGpsError,
-      { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
-    );
-  }, GPS_SEND_INTERVAL_MS);
+  // Keep polling active even if the browser stops delivering watchPosition callbacks.
+  ensureGpsPolling();
 }
 function stopGps(silent, preservePreference = false) {
   if (gpsPollTimer !== null) {
@@ -834,6 +854,9 @@ function showSection(page) {
   $$(".page-section").forEach((s) => s.classList.toggle("active", s.id === `${page}Section`));
   $$(".menu-item[data-page]").forEach((m) => m.classList.toggle("active", m.dataset.page === page));
   setText("pageTitle", TITLES[page]); closeDrawer(); window.scrollTo({ top: 0 });
+
+  // Keep GPS sharing and its polling timer alive across sidebar sections.
+  ensureGpsSharing();
   if (page === "dashboard" || page === "route") { renderMaps(); setTimeout(() => Object.values(state.maps).forEach((m) => m.map.invalidateSize()), 120); }
   if (page === "settings") {
     showGpsPermission();
