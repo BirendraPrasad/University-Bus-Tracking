@@ -284,11 +284,13 @@ def get_my_current_trip(
 
             trip["stops"] = []
             for row in cur.fetchall():
-                latitude = float(row[2])
-                longitude = float(row[3])
+                latitude = float(row[2]) if row[2] is not None else None
+                longitude = float(row[3]) if row[3] is not None else None
 
                 tracking_available = (
-                    -90 <= latitude <= 90
+                    latitude is not None
+                    and longitude is not None
+                    and -90 <= latitude <= 90
                     and -180 <= longitude <= 180
                     and (latitude != 0 or longitude != 0)
                 )
