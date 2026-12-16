@@ -127,8 +127,29 @@
         </section>
         <div class="stack">
           <section class="card" aria-labelledby="qa-h"><div class="card__head"><h3 id="qa-h">Quick actions</h3><span class="chip chip--ph">Opens form layouts</span></div><div class="card__body"><div class="quick-actions"><button class="btn" type="button" data-open-dialog="dlg-bus"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>Add bus</button><button class="btn" type="button" data-open-dialog="dlg-driver"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>Add driver</button><button class="btn" type="button" data-open-dialog="dlg-student"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>Add student</button><button class="btn" type="button" data-open-dialog="dlg-route"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>Add route</button><button class="btn" type="button" data-open-dialog="dlg-trip"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>Create trip</button></div></div></section>
-          <section class="card" aria-labelledby="gps-h"><div class="card__head"><h3 id="gps-h">GPS connectivity</h3><span class="chip chip--api">Backend integrated</span></div>
-            <div class="card__body"><div class="empty" style="padding:12px 0"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><strong>GPS monitoring</strong><p>GPS updates are processed through the driver API and Kafka. Live fleet information is retrieved from the backend.</p></div></div></section>
+          <section class="card" aria-labelledby="gps-h">
+  <div class="card__head">
+    <h3 id="gps-h">GPS Monitoring</h3>
+    <span class="chip chip--new" id="gps-monitor-connection">Connecting</span>
+  </div>
+  <div class="card__body">
+    <div class="gps-monitoring-summary">
+      <div class="gps-monitoring-stat gps-live">
+        <strong id="gps-live-count">—</strong><span>LIVE · Under 1 min</span>
+      </div>
+      <div class="gps-monitoring-stat gps-stale">
+        <strong id="gps-stale-count">—</strong><span>STALE · 1–5 min</span>
+      </div>
+      <div class="gps-monitoring-stat gps-offline">
+        <strong id="gps-offline-count">—</strong><span>OFFLINE · Over 5 min</span>
+      </div>
+    </div>
+    <p class="gps-monitoring-updated" id="gps-monitoring-updated">Waiting for live fleet data...</p>
+    <div class="gps-monitoring-list" id="gps-monitoring-list">
+      <div class="empty">Loading bus GPS status...</div>
+    </div>
+  </div>
+</section>
         </div>
       </div>
     </section>

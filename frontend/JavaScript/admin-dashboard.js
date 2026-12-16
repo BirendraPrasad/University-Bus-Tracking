@@ -2992,6 +2992,19 @@ function fleetFreshness(bus) {
 }
 
 function renderGpsConnectivity(buses) {
+    var liveNode = $("gps-live-count");
+    var staleNode = $("gps-stale-count");
+    var offlineNode = $("gps-offline-count");
+    var connectionNode = $("gps-monitor-connection");
+    var updatedNode = $("gps-monitoring-updated");
+    var listNode = $("gps-monitoring-list");
+
+    if (!liveNode || !staleNode || !offlineNode ||
+        !connectionNode || !updatedNode || !listNode) {
+        console.warn("GPS Monitoring panel HTML is not available.");
+        return;
+    }
+
     var rows = Array.isArray(buses) ? buses : [];
     var counts = { LIVE: 0, STALE: 0, OFFLINE: 0 };
 
