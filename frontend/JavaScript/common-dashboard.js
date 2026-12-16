@@ -1183,34 +1183,46 @@ function updateNextStop(
 
 
 function setBusPhotos(route) {
-  if (!route) return;
-
-  const bus = route.busData || {};
+  const bus = route?.busData || {};
   const photoPath =
-    route.front_photo ||
+    route?.front_photo ||
     bus.front_photo ||
-    route.side_photo ||
+    route?.side_photo ||
     bus.side_photo ||
     null;
 
-  const fallback = "../photo/bus.jpg";
+  const photoUrl = photoPath
+    ? (/^https?:\/\//i.test(photoPath) ? photoPath : API_BASE_URL + photoPath)
+    : null;
 
   [
-    "dashboardBusPhoto",
-    "trackingBusPhoto",
-    "detailsBusPhoto"
-  ].forEach((id) => {
+    ["dashboardBusPhoto", ".bus-image"],
+    ["trackingBusPhoto", ".tracking-bus-image"],
+    ["detailsBusPhoto", ".detail-bus-image"]
+  ].forEach(([id, containerSelector]) => {
     const img = $(id);
     if (!img) return;
 
+    const container = img.closest(containerSelector);
+
+    if (!photoUrl) {
+      img.hidden = true;
+      img.removeAttribute("src");
+      if (container) container.hidden = true;
+      return;
+    }
+
+    if (container) container.hidden = false;
+    img.hidden = false;
+    img.alt = "University bus";
+
     img.onerror = () => {
       img.onerror = null;
-      img.src = fallback;
+      img.hidden = true;
+      if (container) container.hidden = true;
     };
 
-    img.src = photoPath
-      ? API_BASE_URL + photoPath
-      : fallback;
+    img.src = photoUrl;
   });
 }
 
@@ -1882,7 +1894,7 @@ function renderDashRoutes() {
 
                   <div class="route-bus-image">
                     <img
-                      src="${esc((route.front_photo || route.side_photo) ? API_BASE_URL + (route.front_photo || route.side_photo) : "../images/university-bus.jpg")}"
+                      src="${esc((route.side_photo || route.front_photo) ? API_BASE_URL + (route.side_photo || route.front_photo) : "../images/university-bus.jpg")}"
                       alt=""
                     >
                   </div>
@@ -1980,7 +1992,7 @@ function routeCardHTML(route) {
       <div class="large-bus-photo">
 
         <img
-          src="${esc((route.front_photo || route.side_photo) ? API_BASE_URL + (route.front_photo || route.side_photo) : "../images/university-bus.jpg")}"
+          src="${esc((route.side_photo || route.front_photo) ? API_BASE_URL + (route.side_photo || route.front_photo) : "../images/university-bus.jpg")}"
           alt="${esc(route.name)}"
         >
 

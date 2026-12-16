@@ -10,18 +10,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="../CSS/common-dashboard.css">
 
-<style id="hide-student-bus-photos">
-  .bus-image,
-  .tracking-bus-image,
-  .detail-bus-image,
-  .route-bus-image,
-  .large-bus-photo,
-  #dashboardBusPhoto,
-  #trackingBusPhoto,
-  #detailsBusPhoto {
-    display: none !important;
-  }
-</style>
+
 
 </head>
 <body>
@@ -163,7 +152,7 @@
             <span class="status-badge info" id="nextBusStatus">—</span>
           </div>
          <div class="bus-image">
-           <img id="dashboardBusPhoto" src="../photo/bus.jpg" alt="University bus">
+           <img id="dashboardBusPhoto" hidden alt="University bus">
          </div>
           <div class="bus-information">
             <div><h2 id="nextBusNumber">—</h2><span class="route-label" id="nextBusRoute">—</span></div>
@@ -236,7 +225,7 @@
         <div class="dashboard-card tracking-map-card"><div id="trackingMap" class="large-map"></div></div>
         <div class="dashboard-card tracking-info">
           <span class="card-eyebrow">Active bus</span>
-          <div class="tracking-bus-image"> <img id="trackingBusPhoto" src="../photo/bus.jpg" alt="University bus"></div>
+          <div class="tracking-bus-image"> <img id="trackingBusPhoto" hidden alt="University bus"></div>
           <h3 id="trkBus">—</h3>
           <span class="route-code-big" id="trkRoute">—</span>
           <div class="tracking-stat"><span>Current stop</span><strong id="trkCurrent">—</strong></div>
@@ -280,7 +269,7 @@
       </div>
       <div class="bus-details-grid">
         <div class="dashboard-card bus-detail-main">
-          <div class="detail-bus-image"> <img id="detailsBusPhoto" src="../photo/bus.jpg" alt="University bus"></div>
+          <div class="detail-bus-image"> <img id="detailsBusPhoto" hidden alt="University bus"></div>
            <div class="bus-detail-body">
             <span class="small-label" id="busType">—</span>
             <h2 id="busNumber">—</h2>
