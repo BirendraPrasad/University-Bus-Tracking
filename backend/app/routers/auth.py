@@ -280,7 +280,7 @@ def login(user: UserLogin, request: Request):
                 # Driver enters the sequential route number (1, 2, 3...).
                 # Resolve it through route_code instead of the internal DB route_id.
                 display_route_id = int(user.route_id)
-                route_code = f"R{display_route_id:03d}"
+                route_code = f"R-{display_route_id:02d}"
 
                 cursor.execute("""
                     SELECT b.route_id
