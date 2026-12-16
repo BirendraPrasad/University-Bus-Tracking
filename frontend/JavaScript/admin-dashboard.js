@@ -342,7 +342,8 @@ if (notificationPanel) {
     routes: null,
     faculty: null,
     students: null,
-    trips: null
+    trips: null,
+    liveFleet: null
 };
 
 var status = {
@@ -352,7 +353,8 @@ var status = {
     routes: "idle",
     faculty: "idle",
     students: "idle",
-    trips: "idle"
+    trips: "idle",
+    liveFleet: "idle"
 };
 
 var errors = {
@@ -362,7 +364,8 @@ var errors = {
     routes: "",
     faculty: "",
     students: "",
-    trips: ""
+    trips: "",
+    liveFleet: ""
 };
 
 var PATHS = {
@@ -372,7 +375,8 @@ var PATHS = {
     routes: "/users/routes",
     faculty: "/users/faculty",
     students: "/users/students",
-    trips: "/trips/"
+    trips: "/trips/",
+    liveFleet: "/trips/live-fleet"
 };
 
 
@@ -1438,6 +1442,38 @@ tables.trips = new DataTable({
       trips.filter(function (r) { return hasStatus(r, "ACTIVE"); }).length,
       s.trips, errors.trips);
 
+    // Count buses with valid GPS received within the last five minutes.
+    var now = Date.now();
+    var recentGpsCount = (Array.isArray(d.liveFleet) ? d.liveFleet : [])
+      .filter(function (bus) {
+        if (bus.latitude == null || bus.longitude == null || !bus.recorded_at) {
+          return false;
+        }
+
+        var lat = Number(bus.latitude);
+        var lng = Number(bus.longitude);
+        var recordedAt = new Date(bus.recorded_at).getTime();
+        var age = now - recordedAt;
+
+        return Number.isFinite(lat) &&
+          Number.isFinite(lng) &&
+          lat >= -90 && lat <= 90 &&
+          lng >= -180 && lng <= 180 &&
+          !(lat === 0 && lng === 0) &&
+          Number.isFinite(recordedAt) &&
+          age >= 0 && age <= 5 * 60 * 1000;
+      }).length;
+
+    setKpi("recent-gps", recentGpsCount, s.liveFleet, errors.liveFleet);
+
+    var gpsChip = $("gps-kpi-status");
+    if (gpsChip) {
+      gpsChip.className = "chip " +
+        (s.liveFleet === "ready" ? "chip--api" : "chip--new");
+      gpsChip.textContent = s.liveFleet === "ready" ? "API integrated" :
+        s.liveFleet === "error" ? "Unavailable" : "Loading";
+    }
+
     // Latest five trips in Overview
     var recentBody = $("tbl-recent") && $("tbl-recent").tBodies[0];
     if (recentBody) {
@@ -1581,6 +1617,19 @@ function renderPeopleFilters() {
 }  
 
 
+// Display sequential route number while preserving the real database ID.
+function routeDisplayNumber(route) {
+  var match = String(route.route_code || "").match(/(\d+)$/);
+  if (match) return Number(match[1]);
+
+  var index = data.routes.findIndex(function (item) {
+    return Number(item.route_id) === Number(route.route_id);
+  });
+
+  return index >= 0 ? index + 1 : "";
+}
+
+
 // Populate Route dropdown in Add Stop form
 function renderStopRouteOptions() {
   var sel = $("stop_route");
@@ -1598,7 +1647,7 @@ function renderStopRouteOptions() {
       var option = el(
         "option",
         null,
-        "ID: " + route.route_id + " | " + route.route_code + " - " + route.route_name
+        "ID: " + routeDisplayNumber(route) + " | " + route.route_code + " - " + route.route_name
       );
       option.value = String(route.route_id);
       frag.appendChild(option);
@@ -1685,7 +1734,7 @@ function renderBusRouteOptions(preferredValue) {
       var option = el(
         "option",
         null,
-        "ID: " + route.route_id + " | " + route.route_code + " - " + route.route_name
+        "ID: " + routeDisplayNumber(route) + " | " + route.route_code + " - " + route.route_name
       );
       option.value = String(route.route_id);
       frag.appendChild(option);
@@ -1746,7 +1795,7 @@ function renderTripOptions() {
       var option = el(
         "option",
         null,
-        "ID: " + route.route_id + " | " + route.route_code + " - " + route.route_name
+        "ID: " + routeDisplayNumber(route) + " | " + route.route_code + " - " + route.route_name
       );
       option.value = String(route.route_id);
       routeFrag.appendChild(option);
