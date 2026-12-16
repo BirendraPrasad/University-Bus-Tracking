@@ -2967,12 +2967,113 @@ function fleetDate(value) {
 }
 
 function fleetFreshness(bus) {
-    if (!bus.recorded_at) return "OFFLINE";
-    var age = Date.now() - fleetDate(bus.recorded_at).getTime();
+    if (!bus || bus.latitude == null || bus.longitude == null || !bus.recorded_at) {
+        return "OFFLINE";
+    }
+
+    var lat = Number(bus.latitude);
+    var lng = Number(bus.longitude);
+
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) ||
+        lat < -90 || lat > 90 || lng < -180 || lng > 180 ||
+        (lat === 0 && lng === 0)) {
+        return "OFFLINE";
+    }
+
+    var timestamp = fleetDate(bus.recorded_at);
+    if (!timestamp || !Number.isFinite(timestamp.getTime())) return "OFFLINE";
+
+    var age = Date.now() - timestamp.getTime();
+
     if (!Number.isFinite(age) || age < 0) return "OFFLINE";
     if (age <= 60000) return "LIVE";
     if (age <= 300000) return "STALE";
     return "OFFLINE";
+}
+
+function renderGpsConnectivity(buses) {
+    var rows = Array.isArray(buses) ? buses : [];
+    var counts = { LIVE: 0, STALE: 0, OFFLINE: 0 };
+
+    rows.forEach(function (bus) {
+        counts[fleetFreshness(bus)]++;
+    });
+
+    $("gps-live-count").textContent = counts.LIVE;
+    $("gps-stale-count").textContent = counts.STALE;
+    $("gps-offline-count").textContent = counts.OFFLINE;
+
+    var connection = $("gps-monitor-connection");
+    connection.className = "chip chip--api";
+    connection.textContent = "Live Fleet API connected";
+
+    $("gps-monitoring-updated").textContent =
+        "Last checked " + new Date().toLocaleTimeString() +
+        " · Automatic refresh every 15 seconds";
+
+    var list = $("gps-monitoring-list");
+    list.replaceChildren();
+
+    if (!rows.length) {
+        list.textContent = "No buses are registered in the fleet.";
+        return;
+    }
+
+    rows.forEach(function (bus) {
+        var status = fleetFreshness(bus);
+
+        var item = document.createElement("div");
+        item.className = "gps-monitor-row";
+
+        var details = document.createElement("div");
+        details.className = "gps-monitor-details";
+
+        var number = document.createElement("strong");
+        number.className = "gps-monitor-number";
+        number.textContent = bus.bus_number || "Unknown bus";
+
+        var meta = document.createElement("span");
+        meta.className = "gps-monitor-meta";
+        meta.textContent =
+            (bus.route_code || "No route") + " · " +
+            (bus.driver_name || "No driver");
+
+        var last = document.createElement("span");
+        last.className = "gps-monitor-meta";
+
+        var recorded = bus.recorded_at ? fleetDate(bus.recorded_at) : null;
+        last.textContent = recorded && Number.isFinite(recorded.getTime())
+            ? "Updated: " + recorded.toLocaleString()
+            : "No GPS record available";
+
+        details.append(number, meta, last);
+
+        var badge = document.createElement("span");
+        badge.className = "chip " +
+            (status === "LIVE" ? "chip--api" :
+             status === "STALE" ? "chip--new" : "chip--ph");
+        badge.textContent = status;
+
+        item.append(details, badge);
+        list.appendChild(item);
+    });
+}
+
+function renderGpsConnectivityError(error) {
+    var connection = $("gps-monitor-connection");
+    if (connection) {
+        connection.className = "chip chip--new";
+        connection.textContent = "API unavailable";
+    }
+
+    var updated = $("gps-monitoring-updated");
+    if (updated) {
+        updated.textContent = "Could not retrieve live fleet data.";
+    }
+
+    var list = $("gps-monitoring-list");
+    if (list) list.textContent =
+        (error && error.message) || "GPS monitoring could not refresh.";
 }
 
 var fleetLocationCache = {};
@@ -3126,6 +3227,7 @@ function refreshFleetMap() {
 
         fleetBusData = buses;
         updateFleetBusOptions(buses);
+        renderGpsConnectivity(buses);
 
         fleetBusLayer.clearLayers();
         fleetRouteLayer.clearLayers();
@@ -3286,6 +3388,7 @@ function refreshFleetMap() {
             }
         });
     }).catch(function (error) {
+        renderGpsConnectivityError(error);
         console.error("Live Fleet Map error:", error);
         toast("Live Fleet Map could not refresh: " + error.message, "error");
     });

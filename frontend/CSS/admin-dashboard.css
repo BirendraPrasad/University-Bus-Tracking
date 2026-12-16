@@ -628,3 +628,67 @@ tr.is-selected:hover { background: var(--blue-100); }
     outline: 3px solid rgba(23, 78, 166, 0.3);
     outline-offset: 3px;
 }
+
+
+.gps-monitoring-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.gps-monitoring-stat {
+  padding: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #f8fafc;
+}
+.gps-monitoring-stat strong {
+  display: block;
+  font-size: 24px;
+  line-height: 1.3;
+}
+.gps-monitoring-stat span {
+  display: block;
+  font-size: 11px;
+  color: #64748b;
+}
+.gps-live strong { color: #15803d; }
+.gps-stale strong { color: #d97706; }
+.gps-offline strong { color: #64748b; }
+.gps-monitoring-updated {
+  margin: 8px 0 12px;
+  font-size: 12px;
+  color: #64748b;
+}
+.gps-monitoring-list {
+  display: grid;
+  gap: 8px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+.gps-monitor-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+.gps-monitor-details {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.gps-monitor-number {
+  font-size: 13px;
+}
+.gps-monitor-meta {
+  font-size: 11px;
+  color: #64748b;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .gps-monitoring-summary { gap: 6px; }
+  .gps-monitoring-stat { padding: 8px 6px; }
+}
