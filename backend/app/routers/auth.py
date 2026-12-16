@@ -277,14 +277,20 @@ def login(user: UserLogin, request: Request):
                         detail="Route ID is required for driver login"
                     )
 
+                # Driver enters the sequential route number (1, 2, 3...).
+                # Resolve it through route_code instead of the internal DB route_id.
+                display_route_id = int(user.route_id)
+                route_code = f"R{display_route_id:03d}"
+
                 cursor.execute("""
                     SELECT b.route_id
                     FROM drivers d
                     JOIN buses b ON b.driver_id = d.driver_id
+                    JOIN routes r ON r.route_id = b.route_id
                     WHERE d.user_id = %s
-                      AND b.route_id = %s
+                      AND r.route_code = %s
                     LIMIT 1
-                """, (db_user[0], user.route_id))
+                """, (db_user[0], route_code))
 
                 assigned_route = cursor.fetchone()
 
