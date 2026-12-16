@@ -1311,7 +1311,17 @@ tables.trips = new DataTable({
     rowClass: function (r) { return r.route_id === selectedRouteId ? "is-selected" : ""; },
     searchText: function (r) { return textOf(r.route_code) + " " + textOf(r.route_name) + " " + textOf(r.start_point) + " " + textOf(r.end_point); },
     columns: [
-      { num: true, cell: function (r) { return r.route_id; } },
+      {
+        num: true,
+        cell: function (r) {
+          var match = String(r.route_code || "").match(/(\d+)$/);
+          return match
+            ? Number(match[1])
+            : data.routes.findIndex(function (item) {
+                return item.route_id === r.route_id;
+              }) + 1;
+        }
+      },
       { cell: function (r) { return el("span", "cell-main", r.route_code); } },
       { cell: function (r) { return r.route_name; } },
       { cell: function (r) { return r.start_point; } },
