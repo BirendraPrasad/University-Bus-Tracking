@@ -1193,10 +1193,17 @@ function setBusPhotos(route) {
     bus.side_photo ||
     null;
 
+  // Use the university campus image only on the Student Dashboard.
+  const dashboardPhoto = $("dashboardBusPhoto");
+  if (dashboardPhoto) {
+    dashboardPhoto.onerror = null;
+    dashboardPhoto.src = "../photo/chanakya-university-campus.png";
+    dashboardPhoto.alt = "Chanakya University campus";
+  }
+
   const fallback = "../photo/bus.jpg";
 
   [
-    "dashboardBusPhoto",
     "trackingBusPhoto",
     "detailsBusPhoto"
   ].forEach((id) => {
